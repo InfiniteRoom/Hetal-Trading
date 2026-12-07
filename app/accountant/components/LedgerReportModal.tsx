@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { FiX, FiPrinter, FiEdit3, FiCheck, FiLoader } from 'react-icons/fi';
+import React from 'react';
+import { FiX, FiPrinter } from 'react-icons/fi';
 import { useBankDetails, BankDepartmentDetails } from '@/hooks/useBankDetails';
-import { formatCurrency, formatAmount, toTitleCase } from '@/lib/formatters';
+import { formatCurrency, formatAmount } from '@/lib/formatters';
 
 interface LedgerReportModalProps {
   client: any;
@@ -11,7 +11,6 @@ interface LedgerReportModalProps {
   totalReceived: number;
   totalDuePayment: number;
   department?: string;
-  allowEditBank?: boolean;
   onClose: () => void;
 }
 
@@ -23,31 +22,10 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
   totalReceived,
   totalDuePayment,
   department,
-  allowEditBank = false,
   onClose,
 }) => {
-  const { bankDetails, updateBankDetails, isUpdating } = useBankDetails();
-  const [gstDetails, setGstDetails] = useState<BankDepartmentDetails>(bankDetails.gst);
-  const [expenseDetails, setExpenseDetails] = useState<BankDepartmentDetails>(bankDetails.expense);
-  const [isEditingBank, setIsEditingBank] = useState(false);
-
-  useEffect(() => {
-    if (bankDetails) {
-      setGstDetails(bankDetails.gst);
-      setExpenseDetails(bankDetails.expense);
-    }
-  }, [bankDetails]);
-
-  const handleToggleSaveBank = async () => {
-    if (isEditingBank) {
-      try {
-        await updateBankDetails({ gst: gstDetails, expense: expenseDetails });
-      } catch (err: any) {
-        alert(err.message || 'Failed to save bank details');
-      }
-    }
-    setIsEditingBank(!isEditingBank);
-  };
+  const { bankDetails } = useBankDetails();
+  const sharedBankDetails = bankDetails.gst;
 
   const handlePrint = () => {
     const printWindow = window.open('', '_blank', 'width=950,height=800');
@@ -87,15 +65,15 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
       '</tr>'
     )).join('') : '<tr><td colSpan="4" style="text-align:center;color:#888;font-style:italic;">No payments recorded</td></tr>';
 
-    const renderPaymentCardHtml = (title: string, details: typeof gstDetails, themeColor: string) => {
-      const qrUrl = window.location.origin + details.qrPath;
+    const renderPaymentCardHtml = (details: BankDepartmentDetails) => {
+      const qrUrl = window.location.origin + (details.qrPath || '/HT-QR.png');
       return (
         '<div style="border:1px solid #cbd5e1;border-radius:8px;padding:12px;background:#f8fafc;display:flex;gap:14px;align-items:center;">' +
         '<div style="width:110px;height:110px;flex-shrink:0;border:1px solid #e2e8f0;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:4px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">' +
-        '<img src="' + qrUrl + '" style="width:100%;height:100%;object-fit:contain;" alt="' + title + ' QR Code" onerror="this.onerror=null;this.src=\'' + window.location.origin + '/qr-gst.svg\';" />' +
+        '<img src="' + qrUrl + '" style="width:100%;height:100%;object-fit:contain;" alt="Payment QR Code" onerror="this.onerror=null;this.src=\'' + window.location.origin + '/HT-QR.png\';" />' +
         '</div>' +
         '<div style="flex:1;font-size:10.5px;line-height:1.45;color:#1e293b;">' +
-        '<div style="font-weight:800;font-size:11.5px;color:' + themeColor + ';text-transform:uppercase;margin-bottom:6px;letter-spacing:0.5px;border-bottom:1.5px solid #e2e8f0;padding-bottom:3px;">' + title + ' Payment Details</div>' +
+        '<div style="font-weight:800;font-size:11.5px;color:#0B2747;text-transform:uppercase;margin-bottom:6px;letter-spacing:0.5px;border-bottom:1.5px solid #e2e8f0;padding-bottom:3px;">Bank &amp; UPI Payment Details</div>' +
         '<div style="margin-bottom:2px;"><strong style="color:#475569;">Bank Name:</strong> ' + details.bankName + '</div>' +
         '<div style="margin-bottom:2px;"><strong style="color:#475569;">A/C Number:</strong> <span style="font-family:monospace;font-weight:800;color:#0f172a;font-size:11px;">' + details.accountNumber + '</span></div>' +
         '<div style="margin-bottom:2px;"><strong style="color:#475569;">IFSC Code:</strong> <span style="font-family:monospace;font-weight:700;">' + details.ifscCode + '</span></div>' +
@@ -109,19 +87,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
     const activeDept = (department || '').trim().toUpperCase();
     const isGST = activeDept === 'GST';
     const isExpense = activeDept === 'EXPENSE';
-
-    let paymentCardsHtml = '';
-    if (isGST && !isExpense) {
-      paymentCardsHtml = renderPaymentCardHtml('GST', gstDetails, '#0B2747');
-    } else if (isExpense && !isGST) {
-      paymentCardsHtml = renderPaymentCardHtml('Expense', expenseDetails, '#0d9488');
-    } else {
-      paymentCardsHtml =
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
-        renderPaymentCardHtml('GST', gstDetails, '#0B2747') +
-        renderPaymentCardHtml('Expense', expenseDetails, '#0d9488') +
-        '</div>';
-    }
+    const paymentCardsHtml = renderPaymentCardHtml(sharedBankDetails);
 
     const docTitle = `Statement_${client.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}`;
 
@@ -186,83 +152,32 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
     printWindow.document.close();
   };
 
-  const renderModalBankCard = (title: string, details: typeof gstDetails, setDetails: React.Dispatch<React.SetStateAction<typeof gstDetails>>, accentColor: string, deptKey: 'GST' | 'Expense') => {
+  const renderModalBankCard = (details: BankDepartmentDetails) => {
     return (
-      <div className={`p-4 rounded-xl border ${deptKey === 'GST' ? 'border-indigo-200 bg-indigo-50/40' : 'border-teal-200 bg-teal-50/40'} flex flex-col sm:flex-row gap-4 items-center`}>
+      <div className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/40 flex flex-col sm:flex-row gap-4 items-center">
         <div className="w-24 h-24 flex-shrink-0 bg-white border border-zinc-200 rounded-xl p-2 flex items-center justify-center shadow-xs overflow-hidden">
           <img
-            src={details.qrPath}
-            alt={`${title} QR Code`}
+            src={details.qrPath || '/HT-QR.png'}
+            alt="Payment QR Code"
             className="w-full h-full object-contain"
             onError={(e) => {
-              (e.target as HTMLElement).setAttribute('src', deptKey === 'GST' ? '/qr-gst.svg' : '/qr-expense.svg');
+              (e.target as HTMLElement).setAttribute('src', '/HT-QR.png');
             }}
           />
         </div>
         <div className="flex-1 w-full text-xs space-y-1.5">
           <div className="flex justify-between items-center border-b border-zinc-200 pb-1 mb-1">
-            <h4 className={`font-black uppercase tracking-wider text-xs ${accentColor}`}>{title} Payment Details</h4>
+            <h4 className="font-black uppercase tracking-wider text-xs text-[#0B2747]">Bank &amp; UPI Payment Details</h4>
             <span className="text-[10px] text-zinc-400 font-semibold uppercase">Scan QR or Pay via Bank</span>
           </div>
 
-          {isEditingBank ? (
-            <div className="space-y-1.5 pt-1">
-              <div className="grid grid-cols-2 gap-1.5">
-                <input
-                  type="text"
-                  placeholder="Bank Name"
-                  value={details.bankName}
-                  onChange={(e) => setDetails({ ...details, bankName: toTitleCase(e.target.value) })}
-                  className="px-2 py-1 border border-zinc-300 rounded text-[11px]"
-                />
-                <input
-                  type="text"
-                  placeholder="Account Number"
-                  value={details.accountNumber}
-                  onChange={(e) => setDetails({ ...details, accountNumber: e.target.value })}
-                  className="px-2 py-1 border border-zinc-300 rounded text-[11px] font-mono font-bold"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                <input
-                  type="text"
-                  placeholder="IFSC Code"
-                  value={details.ifscCode}
-                  onChange={(e) => setDetails({ ...details, ifscCode: e.target.value })}
-                  className="px-2 py-1 border border-zinc-300 rounded text-[11px] font-mono"
-                />
-                <input
-                  type="text"
-                  placeholder="Account Name"
-                  value={details.accountName}
-                  onChange={(e) => setDetails({ ...details, accountName: toTitleCase(e.target.value) })}
-                  className="px-2 py-1 border border-zinc-300 rounded text-[11px]"
-                />
-              </div>
-              <input
-                type="text"
-                placeholder="UPI ID"
-                value={details.upiId}
-                onChange={(e) => setDetails({ ...details, upiId: e.target.value })}
-                className="w-full px-2 py-1 border border-zinc-300 rounded text-[11px] font-mono"
-              />
-              <input
-                type="text"
-                placeholder="QR Image Path (e.g. /qr-gst.png)"
-                value={details.qrPath}
-                onChange={(e) => setDetails({ ...details, qrPath: e.target.value })}
-                className="w-full px-2 py-1 border border-zinc-300 rounded text-[11px] font-mono text-zinc-500"
-              />
-            </div>
-          ) : (
-            <div className="space-y-1 text-zinc-700">
-              <div><strong className="text-zinc-500">Bank Name:</strong> {details.bankName}</div>
-              <div><strong className="text-zinc-500">Account Number:</strong> <span className="font-mono font-black text-zinc-900 bg-white px-1.5 py-0.5 rounded border border-zinc-200 text-xs">{details.accountNumber}</span></div>
-              <div><strong className="text-zinc-500">IFSC Code:</strong> <span className="font-mono font-bold text-zinc-800">{details.ifscCode}</span></div>
-              <div><strong className="text-zinc-500">Account Name:</strong> {details.accountName}</div>
-              <div><strong className="text-zinc-500">UPI ID:</strong> <span className="font-mono font-bold text-[#1BA8E6]">{details.upiId}</span></div>
-            </div>
-          )}
+          <div className="space-y-1 text-zinc-700">
+            <div><strong className="text-zinc-500">Bank Name:</strong> {details.bankName}</div>
+            <div><strong className="text-zinc-500">Account Number:</strong> <span className="font-mono font-black text-zinc-900 bg-white px-1.5 py-0.5 rounded border border-zinc-200 text-xs">{details.accountNumber}</span></div>
+            <div><strong className="text-zinc-500">IFSC Code:</strong> <span className="font-mono font-bold text-zinc-800">{details.ifscCode}</span></div>
+            <div><strong className="text-zinc-500">Account Name:</strong> {details.accountName}</div>
+            <div><strong className="text-zinc-500">UPI ID:</strong> <span className="font-mono font-bold text-[#1BA8E6]">{details.upiId}</span></div>
+          </div>
         </div>
       </div>
     );
@@ -294,23 +209,6 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
             </div>
           </div>
           <div className="flex items-center space-x-2">
-            {allowEditBank && (
-              <button
-                onClick={handleToggleSaveBank}
-                disabled={isUpdating}
-                className="flex items-center space-x-1 px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 rounded-xl text-xs font-bold transition-all border border-zinc-300 cursor-pointer disabled:opacity-50"
-                title="Edit Bank Details / Account Numbers"
-              >
-                {isUpdating ? (
-                  <FiLoader className="h-4 w-4 text-[#1BA8E6] animate-spin" />
-                ) : isEditingBank ? (
-                  <FiCheck className="h-4 w-4 text-emerald-600" />
-                ) : (
-                  <FiEdit3 className="h-4 w-4 text-zinc-600" />
-                )}
-                <span>{isUpdating ? 'Saving...' : isEditingBank ? 'Save Details' : 'Edit Bank Info'}</span>
-              </button>
-            )}
             <button
               onClick={handlePrint}
               className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#0B2747] hover:bg-[#1BA8E6] text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
@@ -444,24 +342,10 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
 
           {/* Payment & Bank Details Section (Placed at the end of report content) */}
           <div className="pt-4 border-t-2 border-dashed border-zinc-200 bg-zinc-50/50 p-4 rounded-2xl">
-            <h3 className="text-base font-black text-zinc-800 uppercase tracking-wide mb-3 flex items-center justify-between">
-              <span>Payment / Bank Transfer Details</span>
-              {department && (
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 border border-indigo-200 uppercase">
-                  {department} Department Account
-                </span>
-              )}
+            <h3 className="text-base font-black text-zinc-800 uppercase tracking-wide mb-3">
+              Payment / Bank Transfer Details
             </h3>
-            {isGST && !isExpense ? (
-              renderModalBankCard('GST', gstDetails, setGstDetails, 'text-[#1BA8E6]', 'GST')
-            ) : isExpense && !isGST ? (
-              renderModalBankCard('Expense', expenseDetails, setExpenseDetails, 'text-teal-600', 'Expense')
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {renderModalBankCard('GST', gstDetails, setGstDetails, 'text-[#1BA8E6]', 'GST')}
-                {renderModalBankCard('Expense', expenseDetails, setExpenseDetails, 'text-teal-600', 'Expense')}
-              </div>
-            )}
+            {renderModalBankCard(sharedBankDetails)}
           </div>
         </div>
       </div>

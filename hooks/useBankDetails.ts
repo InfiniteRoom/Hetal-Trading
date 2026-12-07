@@ -17,20 +17,20 @@ export interface UniversalBankDetails {
 
 export const DEFAULT_BANK_DETAILS: UniversalBankDetails = {
   gst: {
-    bankName: 'HDFC Bank',
-    accountNumber: '50200012345678',
-    ifscCode: 'HDFC0001234',
-    accountName: 'Hetal Trading Co. (GST)',
-    upiId: 'hetaltrading.gst@hdfcbank',
-    qrPath: '/qr-gst.svg',
+    bankName: 'IDBI Bank',
+    accountNumber: '1089102000000213',
+    ifscCode: 'IBKL0001089',
+    accountName: 'Hetal Trading Co.',
+    upiId: '1000240217000099.9428480067@idbi',
+    qrPath: '/HT-QR.png',
   },
   expense: {
-    bankName: 'ICICI Bank',
-    accountNumber: '001105987654',
-    ifscCode: 'ICIC0000011',
-    accountName: 'Hetal Trading Co. (Expense)',
-    upiId: 'hetaltrading.expense@icici',
-    qrPath: '/qr-expense.svg',
+    bankName: 'IDBI Bank',
+    accountNumber: '1089102000000213',
+    ifscCode: 'IBKL0001089',
+    accountName: 'Hetal Trading Co.',
+    upiId: '1000240217000099.9428480067@idbi',
+    qrPath: '/HT-QR.png',
   },
 };
 

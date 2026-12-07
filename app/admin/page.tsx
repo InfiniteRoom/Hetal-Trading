@@ -7563,7 +7563,6 @@ function AdminDashboard() {
           totalReceived={totalReceived}
           totalDuePayment={totalDuePayment}
           department={ledgerDeptTab !== 'ALL' ? ledgerDeptTab : undefined}
-          allowEditBank={true}
           onClose={() => setIsLedgerReportModalOpen(false)}
         />
       )}

@@ -53,7 +53,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
     day: 'numeric',
   });
   const department = firstSale.product.productFrom;
-  const deptBankDetails = department === 'GST' ? bankDetails.gst : bankDetails.expense;
+  const deptBankDetails = bankDetails.gst;
 
   const isFirstBulk = firstSale.billNumber.startsWith('BULK') || (firstSale.product?.name || '').toLowerCase().includes('bulk');
   const displayBillNumber = isFirstBulk ? 'Bulk Monthly Entry' : `#${firstSale.billNumber}`;
@@ -84,45 +84,59 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
         if (isItemBulk) {
           return (
             '<tr>' +
-            '<td style="padding:10px 14px;"><div style="font-weight:700;color:#111;">Bulk Monthly Sale</div></td>' +
-            (isExpense ? '' : '<td style="padding:10px 14px;text-align:right;">-</td>') +
-            '<td style="padding:10px 14px;text-align:right;">-</td>' +
-            '<td style="padding:10px 14px;text-align:right;">-</td>' +
-            '<td style="padding:10px 14px;text-align:right;">-</td>' +
-            '<td style="padding:10px 14px;text-align:right;">-</td>' +
-            '<td style="padding:10px 14px;text-align:right;font-weight:700;color:#18181b;">\u20b9' + Math.round(item.amount) + '</td>' +
-            '<td style="padding:10px 14px;text-align:right;">-</td>' +
-            '<td style="padding:10px 14px;text-align:right;font-weight:900;">\u20b9' + Math.round(rowTotal) + '</td>' +
+            '<td><div style="font-weight:700;color:#111;">Bulk Monthly Sale</div></td>' +
+            (isExpense ? '' : '<td class="right">-</td>') +
+            '<td class="right">-</td>' +
+            '<td class="right">-</td>' +
+            '<td class="right">-</td>' +
+            '<td class="right">-</td>' +
+            '<td class="right" style="font-weight:700;color:#18181b;">\u20b9' + Math.round(item.amount) + '</td>' +
+            '<td class="right">-</td>' +
+            '<td class="right" style="font-weight:900;">\u20b9' + Math.round(rowTotal) + '</td>' +
             '</tr>'
           );
         }
 
+        const unitLabel = item.product.unit || '';
+        const qtyDisplay = item.quantity + (unitLabel ? ' ' + unitLabel : '');
+
         return (
           '<tr>' +
-          '<td style="padding:10px 14px;"><div style="font-weight:700;color:#111;">' + item.product.name + '</div>' +
-          (isExpense ? '' : '<div style="font-size:11px;color:#888;">HSN: ' + item.product.hsnCode + '</div>') +
+          '<td><div style="font-weight:700;color:#111;">' + item.product.name + '</div>' +
+          (isExpense ? '' : '<div style="font-size:10px;color:#888;">HSN: ' + item.product.hsnCode + '</div>') +
           '</td>' +
-          (isExpense ? '' : '<td style="padding:10px 14px;text-align:right;">' + gstRate + '%</td>') +
-          '<td style="padding:10px 14px;text-align:right;font-weight:700;">' + item.quantity + ' ' + item.product.unit + 's</td>' +
-          '<td style="padding:10px 14px;text-align:right;color:#555;">\u20b9' + Math.round(baseAmount) + '</td>' +
-          '<td style="padding:10px 14px;text-align:right;color:#555;">\u20b9' + Math.round(rawTotal) + '</td>' +
-          '<td style="padding:10px 14px;text-align:right;color:#e11d48;">\u20b9' + Math.round(discount) + '</td>' +
-          '<td style="padding:10px 14px;text-align:right;font-weight:700;color:#18181b;">\u20b9' + Math.round(item.amount) + '</td>' +
-          '<td style="padding:10px 14px;text-align:right;color:#555;">\u20b9' + Math.round(item.extraCharges) + '</td>' +
-          '<td style="padding:10px 14px;text-align:right;font-weight:900;">\u20b9' + Math.round(rowTotal) + '</td>' +
+          (isExpense ? '' : '<td class="right">' + gstRate + '%</td>') +
+          '<td class="right" style="font-weight:700;">' + qtyDisplay + '</td>' +
+          '<td class="right" style="color:#555;">\u20b9' + Math.round(baseAmount) + '</td>' +
+          '<td class="right" style="color:#555;">\u20b9' + Math.round(rawTotal) + '</td>' +
+          '<td class="right" style="color:#e11d48;">\u20b9' + Math.round(discount) + '</td>' +
+          '<td class="right" style="font-weight:700;color:#18181b;">\u20b9' + Math.round(item.amount) + '</td>' +
+          '<td class="right" style="color:#555;">\u20b9' + Math.round(item.extraCharges) + '</td>' +
+          '<td class="right" style="font-weight:900;">\u20b9' + Math.round(rowTotal) + '</td>' +
           '</tr>'
         );
       })
       .join('');
 
-    const headerBrandHtml = isExpense
-      ? '<div class="brand-wrapper"><div class="brand-info"><h1>Expense</h1></div></div>'
-      : '<div class="brand-wrapper"><img src="' + window.location.origin + '/logo-icon.png" class="brand-logo" alt="Hetal Trading Co. Logo"/>' +
-        '<div class="brand-info"><h1>Hetal Trading Co.</h1><p>Paints &bull; Water Tanks &bull; Hardware</p></div></div>';
-
-    const headerMetaHtml = isExpense
-      ? '<div class="meta-right"><div class="bill-no">Bill No: ' + billNumber + '<\/div><div class="bill-date">Date: ' + billDate + '<\/div><\/div>'
-      : '<div class="meta-right"><span class="dept-badge">' + department + ' Company<\/span><div class="bill-no">Bill No: ' + billNumber + '<\/div><div class="bill-date">Date: ' + billDate + '<\/div><\/div>';
+    const headerHtml = isExpense
+      ? '<div class="header"><div class="header-row"><div class="brand-wrapper"><div class="brand-info"><h1>Expense</h1></div></div>' +
+        '<div class="meta-right"><div class="bill-no">Bill No: ' + billNumber + '</div><div class="bill-date">Date: ' + billDate + '</div></div></div></div>'
+      : '<div class="header">' +
+        '<div class="header-top-mantra">|| શ્રી આદિનાથાય નમઃ ||</div>' +
+        '<div class="header-row">' +
+        '<div class="header-left">' +
+        '<div class="brand-wrapper"><img src="' + window.location.origin + '/logo-icon.png" class="brand-logo" alt="Hetal Trading Co. Logo"/>' +
+        '<div class="brand-info"><h1>Hetal Trading Co.</h1><p>Paints &bull; Water Tanks &bull; Hardware</p></div></div>' +
+        '<div class="tax-invoice-label">Tax Invoice</div>' +
+        '<div class="gstin-label">GSTIN: 24AGWPD0844K127</div>' +
+        '</div>' +
+        '<div class="meta-right">' +
+        '<div class="bill-no">Bill No: ' + billNumber + '</div>' +
+        '<div class="bill-date">Date: ' + billDate + '</div>' +
+        '<div class="shop-mobile">Mo. No. : 9428480067, 8734021915</div>' +
+        '</div>' +
+        '</div>' +
+        '</div>';
 
     const footerHtml = isExpense
       ? '<div class="footer">Expense \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '</div>'
@@ -137,39 +151,44 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '<style>' +
       '* { box-sizing:border-box;margin:0;padding:0; }' +
       '@page { size: A4 portrait; margin: 0; }' +
-      'html, body { font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;padding:12mm 15mm;font-size:12px;margin:0;height:auto !important;min-height:0 !important;-webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
-      '.header { display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e5e7eb;padding-bottom:20px;margin-bottom:24px; }' +
-      '.brand-wrapper { display:flex;align-items:center;gap:12px; }' +
-      '.brand-logo { height:48px;width:48px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid #e5e7eb;padding:2px; }' +
-      '.brand-info h1 { font-size:20px;font-weight:900;letter-spacing:-0.5px;color:#111;line-height:1; }' +
-      '.brand-info p { font-size:10px;font-weight:700;letter-spacing:1px;color:#0B2747;text-transform:uppercase;margin-top:4px; }' +
+      'html, body { font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;padding:8mm 10mm;margin:0;font-size:11px;width:100%;height:auto !important;min-height:0 !important;-webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
+      '.header { border-bottom:2px solid #e5e7eb;padding-bottom:10px;margin-bottom:12px; }' +
+      '.header-top-mantra { text-align:center;font-size:12px;font-weight:700;color:#0B2747;margin-bottom:8px;letter-spacing:0.3px; }' +
+      '.header-row { display:flex;justify-content:space-between;align-items:flex-start;gap:12px; }' +
+      '.header-left { display:flex;flex-direction:column;gap:3px; }' +
+      '.brand-wrapper { display:flex;align-items:center;gap:10px; }' +
+      '.brand-logo { height:44px;width:44px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid #e5e7eb;padding:2px; }' +
+      '.brand-info h1 { font-size:19px;font-weight:900;letter-spacing:-0.5px;color:#111;line-height:1; }' +
+      '.brand-info p { font-size:9.5px;font-weight:700;letter-spacing:1px;color:#0B2747;text-transform:uppercase;margin-top:3px; }' +
+      '.tax-invoice-label { font-size:11.5px;font-weight:800;color:#0B2747;text-transform:uppercase;letter-spacing:0.6px;margin-top:4px; }' +
+      '.gstin-label { font-size:10.5px;font-weight:700;color:#374151; }' +
       '.meta-right { text-align:right; }' +
-      '.dept-badge { display:inline-block;padding:3px 8px;background:#E6F5FC;color:#0B2747;font-weight:700;font-size:10px;border-radius:4px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px; }' +
-      '.bill-no { font-size:14px;font-weight:800;color:#111; }' +
-      '.bill-date { font-size:11px;color:#666;margin-top:2px; }' +
-      '.client-box { display:flex;justify-content:space-between;background:#f9fafb;border:1px solid #f3f4f6;border-radius:8px;padding:14px;margin-bottom:24px; }' +
-      '.client-label { font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px; }' +
-      '.client-name { font-size:14px;font-weight:800;color:#111; }' +
-      '.client-addr { font-size:11px;color:#4b5563;margin-top:2px; }' +
-      '.client-meta { text-align:right;font-size:11px;color:#4b5563; }' +
-      '.client-meta p { margin-top:3px; }' +
-      'table { width:100%;border-collapse:collapse;margin-bottom:24px; }' +
-      'th { background:#f9fafb;padding:10px 14px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;border-bottom:1px solid #e5e7eb;text-align:left; }' +
-      'th.right { text-align:right; }' +
-      'td { border-bottom:1px solid #f3f4f6;font-size:12px; }' +
-      '.totals { display:flex;justify-content:flex-end;margin-top:16px; }' +
-      '.totals-box { width:260px; }' +
-      '.totals-row { display:flex;justify-content:space-between;padding:6px 0;font-size:12px;color:#4b5563; }' +
-      '.totals-row.grand { border-top:2px solid #111;padding-top:10px;margin-top:4px;font-size:15px;font-weight:900;color:#111; }' +
-      '.totals-row.grand .grand-amount { font-size:16px; }' +
-      '.payment-section { margin-top:30px;border-top:2px dashed #cbd5e1;padding-top:16px;page-break-inside:avoid; }' +
-      '.payment-card { border:1px solid #cbd5e1;border-radius:8px;padding:12px;background:#f8fafc;display:flex;gap:14px;align-items:center; }' +
-      '.footer { margin-top:24px;padding-top:12px;border-top:1px solid #e5e7eb;text-align:center;font-size:10px;color:#9ca3af;font-weight:600; }' +
+      '.bill-no { font-size:13.5px;font-weight:800;color:#111; }' +
+      '.bill-date { font-size:10.5px;color:#666;margin-top:2px; }' +
+      '.shop-mobile { font-size:10.5px;font-weight:600;color:#374151;margin-top:2px; }' +
+      '.client-box { display:flex;justify-content:space-between;background:#f9fafb;border:1px solid #f3f4f6;border-radius:8px;padding:10px 12px;margin-bottom:14px; }' +
+      '.client-label { font-size:9.5px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px; }' +
+      '.client-name { font-size:13.5px;font-weight:800;color:#111; }' +
+      '.client-addr { font-size:10.5px;color:#4b5563;margin-top:2px; }' +
+      '.client-meta { text-align:right;font-size:10.5px;color:#4b5563; }' +
+      '.client-meta p { margin-top:2px; }' +
+      'table { width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:14px; }' +
+      'th { background:#f9fafb;padding:7px 5px;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.3px;color:#6b7280;border-bottom:1px solid #e5e7eb;text-align:left;word-wrap:break-word; }' +
+      'th.right, td.right { text-align:right; }' +
+      'td { padding:7px 5px;border-bottom:1px solid #f3f4f6;font-size:10.5px;vertical-align:top;word-wrap:break-word;overflow-wrap:break-word; }' +
+      '.totals { display:flex;justify-content:flex-end;margin-top:8px; }' +
+      '.totals-box { width:240px; }' +
+      '.totals-row { display:flex;justify-content:space-between;padding:4px 0;font-size:11px;color:#4b5563; }' +
+      '.totals-row.grand { border-top:2px solid #111;padding-top:7px;margin-top:4px;font-size:13.5px;font-weight:900;color:#111; }' +
+      '.totals-row.grand .grand-amount { font-size:14.5px; }' +
+      '.payment-section { margin-top:16px;border-top:2px dashed #cbd5e1;padding-top:12px;page-break-inside:avoid; }' +
+      '.payment-card { border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;background:#f8fafc;display:flex;gap:12px;align-items:center; }' +
+      '.footer { margin-top:14px;padding-top:8px;border-top:1px solid #e5e7eb;text-align:center;font-size:9.5px;color:#9ca3af;font-weight:600; }' +
       '</style></head><body>' +
-      '<div class="header">' + headerBrandHtml + headerMetaHtml + '<\/div>' +
+      headerHtml +
       '<div class="client-box"><div><div class="client-label">Billed To:<\/div><div class="client-name">' + client.name + '<\/div><div class="client-addr">' + client.address + '<\/div><div class="client-addr">' + client.state + ' - ' + client.pincode + '<\/div><\/div>' +
       '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p><p><strong>Max Due Cycle:<\/strong> ' + client.maxDueDays + ' Days<\/p><p style="color:#dc2626;font-weight:700;"><strong>Days Elapsed:<\/strong> ' + daysElapsed + ' Days<\/p><\/div><\/div>' +
-      '<table><thead><tr><th>Product Name' + (isExpense ? '' : ' / HSN Code') + '<\/th>' + (isExpense ? '' : '<th class="right">GST %<\/th>') + '<th class="right">Quantity<\/th><th class="right">Amount<\/th><th class="right">Raw Total<\/th><th class="right">Discount<\/th><th class="right">Discounted Total<\/th><th class="right">Extra Charges<\/th><th class="right">Row Total<\/th><\/tr><\/thead>' +
+      '<table><thead><tr><th style="width:' + (isExpense ? '24%' : '22%') + ';">Product Name' + (isExpense ? '' : ' / HSN Code') + '<\/th>' + (isExpense ? '' : '<th class="right" style="width:7%;">GST %<\/th>') + '<th class="right" style="width:' + (isExpense ? '11%' : '10%') + ';">Qty<\/th><th class="right" style="width:' + (isExpense ? '11%' : '10%') + ';">Amount<\/th><th class="right" style="width:' + (isExpense ? '11%' : '10%') + ';">Raw Total<\/th><th class="right" style="width:' + (isExpense ? '10%' : '9%') + ';">Discount<\/th><th class="right" style="width:' + (isExpense ? '12%' : '11%') + ';">Disc. Total<\/th><th class="right" style="width:' + (isExpense ? '10%' : '10%') + ';">Extra<\/th><th class="right" style="width:' + (isExpense ? '11%' : '11%') + ';">Row Total<\/th><\/tr><\/thead>' +
       '<tbody>' + itemRows + '<\/tbody><\/table>' +
       '<div class="totals"><div class="totals-box">' +
       '<div class="totals-row"><span>Subtotal:<\/span><span>\u20b9' + formatAmount(subtotal) + '<\/span><\/div>' +
@@ -179,10 +198,10 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '<div class="totals-row grand"><span>Remaining Due:<\/span><span class="grand-amount" style="color:#dc2626;">\u20b9' + formatAmount(totalDue) + '<\/span><\/div>' +
       '<\/div><\/div>' +
       '<div class="payment-section">' +
-      '<div style="font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#1e293b;margin-bottom:8px;">Payment / Bank Transfer Details (' + department + ' Department)</div>' +
+      '<div style="font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:#1e293b;margin-bottom:8px;">Payment / Bank Transfer Details</div>' +
       '<div class="payment-card">' +
       '<div style="width:110px;height:110px;flex-shrink:0;border:1px solid #e2e8f0;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:4px;">' +
-      '<img src="' + window.location.origin + deptBankDetails.qrPath + '" style="width:100%;height:100%;object-fit:contain;" alt="QR Code" onerror="this.onerror=null;this.src=\'' + window.location.origin + '/qr-gst.svg\';" />' +
+      '<img src="' + window.location.origin + deptBankDetails.qrPath + '" style="width:100%;height:100%;object-fit:contain;" alt="QR Code" onerror="this.onerror=null;this.src=\'' + window.location.origin + '/HT-QR.png\';" />' +
       '</div>' +
       '<div style="flex:1;font-size:11px;line-height:1.5;color:#1e293b;">' +
       '<div><strong>Bank Name:</strong> ' + deptBankDetails.bankName + '</div>' +
@@ -218,30 +237,44 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
-        <div className="p-6 border-b border-zinc-200 bg-zinc-50 flex justify-between items-center">
-          <div className="flex items-center space-x-3">
-            {!isExpense && (
-              <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-10 w-10 rounded-xl border border-zinc-200 bg-white p-0.5 object-contain shadow-xs flex-shrink-0" />
-            )}
-            <div>
-              <div className="flex items-center space-x-2">
-                {!isExpense && (
-                  <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-indigo-100 text-indigo-700">
-                    {department} Company
-                  </span>
-                )}
+        <div className="p-6 border-b border-zinc-200 bg-zinc-50">
+          {!isExpense && (
+            <div className="text-center text-xs font-bold text-[#0B2747] mb-3">
+              || શ્રી આદિનાથાય નમઃ ||
+            </div>
+          )}
+          <div className="flex justify-between items-start gap-4">
+            <div className="flex items-start space-x-3">
+              {!isExpense && (
+                <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-10 w-10 rounded-xl border border-zinc-200 bg-white p-0.5 object-contain shadow-xs flex-shrink-0" />
+              )}
+              <div>
                 <h2 className="text-xl font-bold text-zinc-900">
-                  {isExpense ? `Expense • Bill #${billNumber}` : `Invoice #${billNumber}`}
+                  {isExpense ? `Expense • Bill #${billNumber}` : 'Hetal Trading Co.'}
                 </h2>
+                {!isExpense ? (
+                  <div className="mt-1 space-y-0.5">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#0B2747]">Tax Invoice</div>
+                    <div className="text-xs font-semibold text-zinc-700">GSTIN: 24AGWPD0844K127</div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-zinc-500 mt-1">Generated on {billDate}</p>
+                )}
               </div>
-              <p className="text-xs text-zinc-500 mt-1">
-                {isExpense ? `Generated on ${billDate}` : `Hetal Trading Co. • Generated on ${billDate}`}
-              </p>
+            </div>
+            <div className="flex items-start gap-4">
+              {!isExpense && (
+                <div className="text-right text-xs">
+                  <div className="font-bold text-zinc-900">Bill No: {billNumber}</div>
+                  <div className="text-zinc-500">Date: {billDate}</div>
+                  <div className="font-medium text-zinc-700">Mo. No. : 9428480067, 8734021915</div>
+                </div>
+              )}
+              <button onClick={onClose} className="p-2 text-zinc-400 hover:text-zinc-600 rounded-xl hover:bg-zinc-200/50 transition-colors">
+                <FiX className="h-5 w-5" />
+              </button>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 text-zinc-400 hover:text-zinc-600 rounded-xl hover:bg-zinc-200/50 transition-colors">
-            <FiX className="h-5 w-5" />
-          </button>
         </div>
 
         <div className="p-6 overflow-y-auto space-y-6 flex-1">

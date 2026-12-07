@@ -585,15 +585,15 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
             </div>
           </div>
         ${(() => {
-          const deptBank = dept === 'GST' ? bankDetails.gst : bankDetails.expense;
+          const deptBank = bankDetails.gst;
           return `
           <div style="margin-top: 30px; border-top: 2px dashed #cbd5e1; padding-top: 16px; page-break-inside: avoid;">
             <div style="font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #1e293b; margin-bottom: 8px;">
-              Payment / Bank Transfer Details (${dept} Department)
+              Payment / Bank Transfer Details
             </div>
             <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; background: #f8fafc; display: flex; gap: 14px; align-items: center;">
               <div style="width: 110px; height: 110px; flex-shrink: 0; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 4px;">
-                <img src="${window.location.origin}${deptBank.qrPath}" style="width: 100%; height: 100%; object-fit: contain;" alt="QR Code" onerror="this.onerror=null;this.src='${window.location.origin}/qr-gst.svg';" />
+                <img src="${window.location.origin}${deptBank.qrPath}" style="width: 100%; height: 100%; object-fit: contain;" alt="QR Code" onerror="this.onerror=null;this.src='${window.location.origin}/HT-QR.png';" />
               </div>
               <div style="flex: 1; font-size: 11px; line-height: 1.5; color: #1e293b;">
                 <div><strong>Bank Name:</strong> ${deptBank.bankName}</div>

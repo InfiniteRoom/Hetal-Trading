@@ -6,20 +6,20 @@ export const dynamic = 'force-dynamic';
 
 const DEFAULT_BANK_DETAILS = {
   gst: {
-    bankName: 'HDFC Bank',
-    accountNumber: '50200012345678',
-    ifscCode: 'HDFC0001234',
-    accountName: 'Hetal Trading Co. (GST)',
-    upiId: 'hetaltrading.gst@hdfcbank',
-    qrPath: '/qr-gst.svg',
+    bankName: 'IDBI Bank',
+    accountNumber: '1089102000000213',
+    ifscCode: 'IBKL0001089',
+    accountName: 'Hetal Trading Co.',
+    upiId: '1000240217000099.9428480067@idbi',
+    qrPath: '/HT-QR.png',
   },
   expense: {
-    bankName: 'ICICI Bank',
-    accountNumber: '001105987654',
-    ifscCode: 'ICIC0000011',
-    accountName: 'Hetal Trading Co. (Expense)',
-    upiId: 'hetaltrading.expense@icici',
-    qrPath: '/qr-expense.svg',
+    bankName: 'IDBI Bank',
+    accountNumber: '1089102000000213',
+    ifscCode: 'IBKL0001089',
+    accountName: 'Hetal Trading Co.',
+    upiId: '1000240217000099.9428480067@idbi',
+    qrPath: '/HT-QR.png',
   },
 };
 
@@ -31,18 +31,18 @@ async function ensureBankTableExists() {
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS "BankDetails" (
         "id" INTEGER PRIMARY KEY DEFAULT 1,
-        "gst_bank_name" TEXT DEFAULT 'HDFC Bank',
-        "gst_account_number" TEXT DEFAULT '50200012345678',
-        "gst_ifsc_code" TEXT DEFAULT 'HDFC0001234',
-        "gst_account_name" TEXT DEFAULT 'Hetal Trading Co. (GST)',
-        "gst_upi_id" TEXT DEFAULT 'hetaltrading.gst@hdfcbank',
-        "gst_qr_path" TEXT DEFAULT '/qr-gst.svg',
-        "expense_bank_name" TEXT DEFAULT 'ICICI Bank',
-        "expense_account_number" TEXT DEFAULT '001105987654',
-        "expense_ifsc_code" TEXT DEFAULT 'ICIC0000011',
-        "expense_account_name" TEXT DEFAULT 'Hetal Trading Co. (Expense)',
-        "expense_upi_id" TEXT DEFAULT 'hetaltrading.expense@icici',
-        "expense_qr_path" TEXT DEFAULT '/qr-expense.svg',
+        "gst_bank_name" TEXT DEFAULT 'IDBI Bank',
+        "gst_account_number" TEXT DEFAULT '1089102000000213',
+        "gst_ifsc_code" TEXT DEFAULT 'IBKL0001089',
+        "gst_account_name" TEXT DEFAULT 'Hetal Trading Co.',
+        "gst_upi_id" TEXT DEFAULT '1000240217000099.9428480067@idbi',
+        "gst_qr_path" TEXT DEFAULT '/HT-QR.png',
+        "expense_bank_name" TEXT DEFAULT 'IDBI Bank',
+        "expense_account_number" TEXT DEFAULT '1089102000000213',
+        "expense_ifsc_code" TEXT DEFAULT 'IBKL0001089',
+        "expense_account_name" TEXT DEFAULT 'Hetal Trading Co.',
+        "expense_upi_id" TEXT DEFAULT '1000240217000099.9428480067@idbi',
+        "expense_qr_path" TEXT DEFAULT '/HT-QR.png',
         "updated_at" TIMESTAMP WITH TIME ZONE DEFAULT NOW()
       );
     `);
@@ -52,8 +52,8 @@ async function ensureBankTableExists() {
         id, gst_bank_name, gst_account_number, gst_ifsc_code, gst_account_name, gst_upi_id, gst_qr_path,
         expense_bank_name, expense_account_number, expense_ifsc_code, expense_account_name, expense_upi_id, expense_qr_path
       ) VALUES (
-        1, 'HDFC Bank', '50200012345678', 'HDFC0001234', 'Hetal Trading Co. (GST)', 'hetaltrading.gst@hdfcbank', '/qr-gst.svg',
-        'ICICI Bank', '001105987654', 'ICIC0000011', 'Hetal Trading Co. (Expense)', 'hetaltrading.expense@icici', '/qr-expense.svg'
+        1, 'IDBI Bank', '1089102000000213', 'IBKL0001089', 'Hetal Trading Co.', '1000240217000099.9428480067@idbi', '/HT-QR.png',
+        'IDBI Bank', '1089102000000213', 'IBKL0001089', 'Hetal Trading Co.', '1000240217000099.9428480067@idbi', '/HT-QR.png'
       ) ON CONFLICT (id) DO NOTHING;
     `);
 

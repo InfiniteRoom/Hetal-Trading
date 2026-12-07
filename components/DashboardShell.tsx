@@ -16,10 +16,12 @@ import {
   FiShoppingBag,
   FiTruck,
   FiShoppingCart,
-  FiClipboard
+  FiClipboard,
+  FiCreditCard
 } from 'react-icons/fi';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import BankDetailsModal from './BankDetailsModal';
 
 interface DashboardShellProps {
   children: React.ReactNode;
@@ -41,6 +43,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMastersOpen, setIsMastersOpen] = useState(false);
+  const [isBankDetailsModalOpen, setIsBankDetailsModalOpen] = useState(false);
 
   const getInitials = (name: string) => {
     return name
@@ -249,18 +252,31 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
                         <p className="text-sm font-semibold text-zinc-800 truncate mt-0.5">{user?.email}</p>
                       </div>
                       {user?.role === 'ADMIN' && (
-                        <Link
-                          href="/admin/users"
-                          onClick={() => setIsProfileOpen(false)}
-                          className={`flex w-full items-center px-3 py-2 text-sm font-semibold rounded-xl transition-colors duration-150 mb-1 ${
-                            isTabActive('users')
-                              ? 'bg-zinc-100 text-zinc-900'
-                              : 'text-zinc-700 hover:bg-zinc-50'
-                          }`}
-                        >
-                          <FiUser className="mr-2.5 h-4 w-4 text-zinc-500" />
-                          Manage Users
-                        </Link>
+                        <>
+                          <Link
+                            href="/admin/users"
+                            onClick={() => setIsProfileOpen(false)}
+                            className={`flex w-full items-center px-3 py-2 text-sm font-semibold rounded-xl transition-colors duration-150 mb-1 ${
+                              isTabActive('users')
+                                ? 'bg-zinc-100 text-zinc-900'
+                                : 'text-zinc-700 hover:bg-zinc-50'
+                            }`}
+                          >
+                            <FiUser className="mr-2.5 h-4 w-4 text-zinc-500" />
+                            Manage Users
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsProfileOpen(false);
+                              setIsBankDetailsModalOpen(true);
+                            }}
+                            className="flex w-full items-center px-3 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 rounded-xl transition-colors duration-150 mb-1 cursor-pointer"
+                          >
+                            <FiCreditCard className="mr-2.5 h-4 w-4 text-zinc-500" />
+                            Bank Details
+                          </button>
+                        </>
                       )}
                       <button
                         onClick={() => {
@@ -390,6 +406,13 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
           </div>
         </div>
       </footer>
+
+      {user?.role === 'ADMIN' && (
+        <BankDetailsModal
+          isOpen={isBankDetailsModalOpen}
+          onClose={() => setIsBankDetailsModalOpen(false)}
+        />
+      )}
     </div>
   );
 }
