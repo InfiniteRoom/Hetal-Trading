@@ -4,6 +4,7 @@ import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import QueryProvider from "@/components/QueryProvider";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
+import { AppDialogProvider } from "@/components/AppDialogProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -50,8 +51,10 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-[#F4F8FC] text-[#0B2747]" suppressHydrationWarning>
         <QueryProvider>
           <AuthProvider>
-            {children}
-            <PWAInstallPrompt />
+            <AppDialogProvider>
+              {children}
+              <PWAInstallPrompt />
+            </AppDialogProvider>
           </AuthProvider>
         </QueryProvider>
       </body>

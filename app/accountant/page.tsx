@@ -7,6 +7,7 @@ import DashboardShell from '@/components/DashboardShell';
 import InvoiceModal from './components/InvoiceModal';
 import LedgerReportModal from './components/LedgerReportModal';
 import SalesReturnModal from '@/components/SalesReturnModal';
+import { useAppDialog } from '@/components/AppDialogProvider';
 import LedgersTab from '@/app/admin/components/LedgersTab';
 import { usePathname, useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
@@ -77,6 +78,7 @@ function AccountantDashboard() {
   const queryClient = useQueryClient();
   const pathname = usePathname();
   const router = useRouter();
+  const { showConfirm, showAlert } = useAppDialog();
 
   // Tab from URL path (default is 'dashboard')
   const activeTab = useMemo(() => {
@@ -261,7 +263,7 @@ interface GroupedSale {
   const handleSaveEditPayment = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!editPaymentForm.id || !editPaymentForm.amount || Number(editPaymentForm.amount) <= 0) {
-      alert("Please enter a valid positive payment amount.");
+      await showAlert({ title: 'Invalid Amount', message: "Please enter a valid positive payment amount.", variant: 'warning' });
       return;
     }
     setIsSubmittingEditPayment(true);
@@ -280,14 +282,20 @@ interface GroupedSale {
       setEditingPayment(null);
     } catch (err: any) {
       console.error("Failed to edit payment log", err);
-      alert(err.response?.data?.error || err.message || "Failed to update payment log.");
+      await showAlert({ title: 'Update Failed', message: err.response?.data?.error || err.message || "Failed to update payment log.", variant: 'error' });
     } finally {
       setIsSubmittingEditPayment(false);
     }
   };
 
   const handleDeletePaymentLog = async (item: any) => {
-    if (!window.confirm(`Are you sure you want to delete payment log #PAY-${item.id} of ₹${item.amount}? All related bill balances will be recalculated automatically.`)) {
+    const confirmed = await showConfirm({
+      title: 'Delete Payment Log',
+      message: `Are you sure you want to delete payment log #PAY-${item.id} of ₹${item.amount}? All related bill balances will be recalculated automatically.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!confirmed) {
       return;
     }
     try {
@@ -298,7 +306,7 @@ interface GroupedSale {
       queryClient.invalidateQueries({ queryKey: ['ledgers'] });
     } catch (err: any) {
       console.error("Failed to delete payment log", err);
-      alert(err.response?.data?.error || err.message || "Failed to delete payment log.");
+      await showAlert({ title: 'Delete Failed', message: err.response?.data?.error || err.message || "Failed to delete payment log.", variant: 'error' });
     }
   };
 
@@ -373,7 +381,7 @@ interface GroupedSale {
       queryClient.invalidateQueries({ queryKey: ['ledgers'] });
     },
     onError: (err: any) => {
-      alert(err.response?.data?.error || 'Failed to delete sales return');
+      void showAlert({ title: 'Delete Failed', message: err.response?.data?.error || 'Failed to delete sales return', variant: 'error' });
     },
   });
 
@@ -684,17 +692,23 @@ interface GroupedSale {
       queryClient.invalidateQueries({ queryKey: ['ledgers'] });
     },
     onError: (err: any) => {
-      alert(err.response?.data?.error || 'Failed to delete sales record');
+      void showAlert({ title: 'Delete Failed', message: err.response?.data?.error || 'Failed to delete sales record', variant: 'error' });
     }
   });
 
-  const handleDeleteGroupedSale = (group: any) => {
+  const handleDeleteGroupedSale = async (group: any) => {
     const isMulti = group.items.length > 1;
     const msg = isMulti
       ? `Are you sure you want to delete Bill #${group.billNumber} containing ${group.items.length} product items? Product stock will be restored.`
       : `Are you sure you want to delete this sale entry permanently? Stock will be restored.`;
 
-    if (confirm(msg)) {
+    const confirmed = await showConfirm({
+      title: isMulti ? `Delete Bill #${group.billNumber}` : 'Delete Sale Entry',
+      message: msg,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (confirmed) {
       if (group.billNumber && !group.billNumber.startsWith('BULK')) {
         deleteSaleMutation.mutate({ billNumber: group.billNumber });
       } else {
@@ -1256,7 +1270,7 @@ interface GroupedSale {
       setCheckedInvoices({});
     } catch (err: any) {
       console.error("Bulk payment toggle failed", err);
-      alert(err.response?.data?.error || err.message || "Failed to update payment status for some items.");
+      await showAlert({ title: 'Update Failed', message: err.response?.data?.error || err.message || "Failed to update payment status for some items.", variant: 'error' });
     } finally {
       setIsBulkProcessing(false);
     }
@@ -2073,9 +2087,17 @@ interface GroupedSale {
                             {group.isReturn ? (
                               <div className="flex justify-end space-x-1.5">
                                 <button
-                                  onClick={() => {
-                                    if (group.returnId && confirm(`Are you sure you want to delete / void Sales Return #${group.billNumber}? Product inventory will be reversed and the ledger credit removed.`)) {
-                                      deleteSalesReturnMutation.mutate(group.returnId);
+                                  onClick={async () => {
+                                    if (group.returnId) {
+                                      const confirmed = await showConfirm({
+                                        title: 'Void Sales Return',
+                                        message: `Are you sure you want to delete / void Sales Return #${group.billNumber}? Product inventory will be reversed and the ledger credit removed.`,
+                                        confirmText: 'Delete',
+                                        variant: 'danger',
+                                      });
+                                      if (confirmed) {
+                                        deleteSalesReturnMutation.mutate(group.returnId);
+                                      }
                                     }
                                   }}
                                   className="p-1.5 text-rose-650 hover:bg-rose-50 hover:text-rose-800 rounded-xl transition-all cursor-pointer"

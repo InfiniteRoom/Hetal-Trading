@@ -8,6 +8,7 @@ import InvoiceModal from '@/app/accountant/components/InvoiceModal';
 import LedgerReportModal from '@/app/accountant/components/LedgerReportModal';
 import SalesReturnModal from '@/components/SalesReturnModal';
 import PurchaseReturnModal from '@/components/PurchaseReturnModal';
+import { useAppDialog } from '@/components/AppDialogProvider';
 import LedgersTab from './components/LedgersTab';
 import QuotationTab from './components/QuotationTab';
 import { usePathname } from 'next/navigation';
@@ -159,6 +160,7 @@ interface GroupedSale {
 function AdminDashboard() {
   const queryClient = useQueryClient();
   const pathname = usePathname();
+  const { showConfirm, showAlert } = useAppDialog();
   const activeTab = useMemo(() => {
     const parts = pathname.split('/').filter(Boolean);
     return parts[1] || 'dashboard';
@@ -320,7 +322,7 @@ function AdminDashboard() {
   const handleSaveEditPayment = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!editPaymentForm.id || !editPaymentForm.amount || Number(editPaymentForm.amount) <= 0) {
-      alert("Please enter a valid positive payment amount.");
+      await showAlert({ title: 'Invalid Amount', message: "Please enter a valid positive payment amount.", variant: 'warning' });
       return;
     }
     setIsSubmittingEditPayment(true);
@@ -339,14 +341,20 @@ function AdminDashboard() {
       setEditingPayment(null);
     } catch (err: any) {
       console.error("Failed to edit payment log", err);
-      alert(err.response?.data?.error || err.message || "Failed to update payment log.");
+      await showAlert({ title: 'Update Failed', message: err.response?.data?.error || err.message || "Failed to update payment log.", variant: 'error' });
     } finally {
       setIsSubmittingEditPayment(false);
     }
   };
 
   const handleDeletePaymentLog = async (item: any) => {
-    if (!window.confirm(`Are you sure you want to delete payment log #PAY-${item.id} of ₹${item.amount}? All related bill balances will be recalculated automatically.`)) {
+    const confirmed = await showConfirm({
+      title: 'Delete Payment Log',
+      message: `Are you sure you want to delete payment log #PAY-${item.id} of ₹${item.amount}? All related bill balances will be recalculated automatically.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!confirmed) {
       return;
     }
     try {
@@ -357,7 +365,7 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['ledgers'] });
     } catch (err: any) {
       console.error("Failed to delete payment log", err);
-      alert(err.response?.data?.error || err.message || "Failed to delete payment log.");
+      await showAlert({ title: 'Delete Failed', message: err.response?.data?.error || err.message || "Failed to delete payment log.", variant: 'error' });
     }
   };
 
@@ -560,7 +568,7 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['ledgers'] });
     },
     onError: (err: any) => {
-      alert(err.response?.data?.error || 'Failed to delete sales return');
+      void showAlert({ title: 'Delete Failed', message: err.response?.data?.error || 'Failed to delete sales return', variant: 'error' });
     },
   });
 
@@ -620,12 +628,18 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['vendors'] });
     },
     onError: (err: any) => {
-      alert(err.response?.data?.error || 'Failed to delete purchase return');
+      void showAlert({ title: 'Delete Failed', message: err.response?.data?.error || 'Failed to delete purchase return', variant: 'error' });
     },
   });
 
-  const handleDeletePurchaseReturn = (returnId: number, creditNoteNumber: string) => {
-    if (confirm(`Are you sure you want to delete Credit Note '${creditNoteNumber}'? This will restore the returned products back into your store inventory.`)) {
+  const handleDeletePurchaseReturn = async (returnId: number, creditNoteNumber: string) => {
+    const confirmed = await showConfirm({
+      title: `Delete Credit Note '${creditNoteNumber}'`,
+      message: `Are you sure you want to delete Credit Note '${creditNoteNumber}'? This will restore the returned products back into your store inventory.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (confirmed) {
       deletePurchaseReturnMutation.mutate(returnId);
     }
   };
@@ -720,7 +734,7 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
     },
     onError: (err: any) => {
-      alert(err.response?.data?.error || 'Failed to delete operator');
+      void showAlert({ title: 'Delete Failed', message: err.response?.data?.error || 'Failed to delete operator', variant: 'error' });
     },
   });
 
@@ -775,7 +789,7 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['sales-history'] });
     },
     onError: (err: any) => {
-      alert(err.response?.data?.error || 'Failed to delete client');
+      void showAlert({ title: 'Delete Failed', message: err.response?.data?.error || 'Failed to delete client', variant: 'error' });
     },
   });
 
@@ -969,7 +983,7 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['clients'] });
     },
     onError: (err: any) => {
-      alert(err.response?.data?.error || 'Failed to delete sales record');
+      void showAlert({ title: 'Delete Failed', message: err.response?.data?.error || 'Failed to delete sales record', variant: 'error' });
     }
   });
 
@@ -1016,7 +1030,7 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['vendors'] });
     },
     onError: (err: any) => {
-      alert(err.response?.data?.error || 'Failed to delete vendor');
+      void showAlert({ title: 'Delete Failed', message: err.response?.data?.error || 'Failed to delete vendor', variant: 'error' });
     },
   });
 
@@ -1053,7 +1067,7 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['vendors'] });
     },
     onError: (err: any) => {
-      alert(err.response?.data?.error || 'Failed to delete vendor payment');
+      void showAlert({ title: 'Delete Failed', message: err.response?.data?.error || 'Failed to delete vendor payment', variant: 'error' });
     }
   });
 
@@ -1099,7 +1113,7 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['adminStats'] });
     },
     onError: (err: any) => {
-      alert(err.response?.data?.error || 'Failed to delete purchase record');
+      void showAlert({ title: 'Delete Failed', message: err.response?.data?.error || 'Failed to delete purchase record', variant: 'error' });
     },
   });
 
@@ -1296,19 +1310,31 @@ function AdminDashboard() {
     });
   };
 
-  const handleDeleteSale = (saleId: number) => {
-    if (confirm('Are you sure you want to delete this sale entry permanently? This will restore the product stock.')) {
+  const handleDeleteSale = async (saleId: number) => {
+    const confirmed = await showConfirm({
+      title: 'Delete Sale Entry',
+      message: 'Are you sure you want to delete this sale entry permanently? This will restore the product stock.',
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (confirmed) {
       deleteSaleMutation.mutate({ saleId });
     }
   };
 
-  const handleDeleteGroupedSale = (group: any) => {
+  const handleDeleteGroupedSale = async (group: any) => {
     const isMulti = group.items.length > 1;
     const msg = isMulti
       ? `Are you sure you want to delete Bill #${group.billNumber} containing ${group.items.length} product items? Product stock will be restored.`
       : `Are you sure you want to delete this sale entry permanently? Stock will be restored.`;
 
-    if (confirm(msg)) {
+    const confirmed = await showConfirm({
+      title: isMulti ? `Delete Bill #${group.billNumber}` : 'Delete Sale Entry',
+      message: msg,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (confirmed) {
       if (group.billNumber && !group.billNumber.startsWith('BULK')) {
         deleteSaleMutation.mutate({ billNumber: group.billNumber });
       } else {
@@ -1436,9 +1462,15 @@ function AdminDashboard() {
     setIsEditPurchaseModalOpen(true);
   };
 
-  const handleDeletePurchaseGroup = (group: GroupedPurchase) => {
+  const handleDeletePurchaseGroup = async (group: GroupedPurchase) => {
     const prodNames = group.items.map(i => i.product?.name || 'Product').join(', ');
-    if (confirm(`Cancel purchase record for ${group.vendor.name} (${group.items.length} item(s): ${prodNames})? This will revert inventory stock.`)) {
+    const confirmed = await showConfirm({
+      title: 'Cancel Purchase Record',
+      message: `Cancel purchase record for ${group.vendor.name} (${group.items.length} item(s): ${prodNames})? This will revert inventory stock.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (confirmed) {
       deletePurchaseMutation.mutate({
         group: group.purchaseGroup.startsWith('pg_') ? group.purchaseGroup : undefined,
         ids: group.items.map(i => i.id),
@@ -1641,7 +1673,7 @@ function AdminDashboard() {
       setCheckedInvoices({});
     } catch (err: any) {
       console.error("Bulk payment status toggle failed", err);
-      alert(err.response?.data?.error || err.message || "Failed to update payment status for some items.");
+      await showAlert({ title: 'Update Failed', message: err.response?.data?.error || err.message || "Failed to update payment status for some items.", variant: 'error' });
     } finally {
       setIsBulkProcessing(false);
     }
@@ -3321,9 +3353,17 @@ function AdminDashboard() {
                             {group.isReturn ? (
                               <div className="flex justify-end space-x-1.5">
                                 <button
-                                  onClick={() => {
-                                    if (group.returnId && confirm(`Are you sure you want to delete / void Sales Return #${group.billNumber}? Product inventory will be reversed and the ledger credit removed.`)) {
-                                      deleteSalesReturnMutation.mutate(group.returnId);
+                                  onClick={async () => {
+                                    if (group.returnId) {
+                                      const confirmed = await showConfirm({
+                                        title: 'Void Sales Return',
+                                        message: `Are you sure you want to delete / void Sales Return #${group.billNumber}? Product inventory will be reversed and the ledger credit removed.`,
+                                        confirmText: 'Delete',
+                                        variant: 'danger',
+                                      });
+                                      if (confirmed) {
+                                        deleteSalesReturnMutation.mutate(group.returnId);
+                                      }
                                     }
                                   }}
                                   className="p-1.5 text-rose-650 hover:bg-rose-50 hover:text-rose-800 rounded-xl transition-all cursor-pointer"
@@ -4237,8 +4277,14 @@ function AdminDashboard() {
                                 <FiEdit className="h-3.5 w-3.5" />
                               </button>
                               <button
-                                onClick={() => {
-                                  if (confirm(`Are you sure you want to delete customer '${cust.name}'? This will delete all their invoices permanently.`)) {
+                                onClick={async () => {
+                                  const confirmed = await showConfirm({
+                                    title: 'Delete Customer',
+                                    message: `Are you sure you want to delete customer '${cust.name}'? This will delete all their invoices permanently.`,
+                                    confirmText: 'Delete',
+                                    variant: 'danger',
+                                  });
+                                  if (confirmed) {
                                     deleteClientMutation.mutate(cust.id);
                                   }
                                 }}
@@ -4446,8 +4492,14 @@ function AdminDashboard() {
                                 <FiEdit className="h-3.5 w-3.5" />
                               </button>
                               <button
-                                onClick={() => {
-                                  if (confirm(`Delete product ${prod.name}?`)) {
+                                onClick={async () => {
+                                  const confirmed = await showConfirm({
+                                    title: 'Delete Product',
+                                    message: `Delete product ${prod.name}?`,
+                                    confirmText: 'Delete',
+                                    variant: 'danger',
+                                  });
+                                  if (confirmed) {
                                     deleteProductMutation.mutate(prod.id);
                                   }
                                 }}
@@ -4560,8 +4612,14 @@ function AdminDashboard() {
                               {userItem.isActive ? 'Suspend' : 'Reactivate'}
                             </button>
                             <button
-                              onClick={() => {
-                                if (confirm(`Are you sure you want to delete system user ${userItem.name}?`)) {
+                              onClick={async () => {
+                                const confirmed = await showConfirm({
+                                  title: 'Delete System User',
+                                  message: `Are you sure you want to delete system user ${userItem.name}?`,
+                                  confirmText: 'Delete',
+                                  variant: 'danger',
+                                });
+                                if (confirmed) {
                                   deleteUserMutation.mutate(userItem.id);
                                 }
                               }}
@@ -5958,8 +6016,14 @@ function AdminDashboard() {
                             </td>
                             <td className="px-4 py-3 text-right">
                               <button
-                                onClick={() => {
-                                  if (confirm(`Are you sure you want to delete this payment record of ₹${vp.amount}?`)) {
+                                onClick={async () => {
+                                  const confirmed = await showConfirm({
+                                    title: 'Delete Payment Record',
+                                    message: `Are you sure you want to delete this payment record of ₹${vp.amount}?`,
+                                    confirmText: 'Delete',
+                                    variant: 'danger',
+                                  });
+                                  if (confirmed) {
                                     deleteVendorPaymentMutation.mutate(vp.id);
                                   }
                                 }}
@@ -6127,8 +6191,14 @@ function AdminDashboard() {
                                     <FiEdit className="h-3.5 w-3.5" />
                                   </button>
                                   <button
-                                    onClick={() => {
-                                      if (confirm(`Are you sure you want to delete vendor '${vendor.name}'? This will delete all their purchase records permanently.`)) {
+                                    onClick={async () => {
+                                      const confirmed = await showConfirm({
+                                        title: 'Delete Vendor',
+                                        message: `Are you sure you want to delete vendor '${vendor.name}'? This will delete all their purchase records permanently.`,
+                                        confirmText: 'Delete',
+                                        variant: 'danger',
+                                      });
+                                      if (confirmed) {
                                         deleteVendorMutation.mutate(vendor.id);
                                       }
                                     }}

@@ -21,6 +21,7 @@ import {
 } from 'react-icons/fi';
 import { useBankDetails } from '@/hooks/useBankDetails';
 import { toTitleCase } from '@/lib/formatters';
+import { useAppDialog } from '@/components/AppDialogProvider';
 
 interface Product {
   id: number;
@@ -67,6 +68,7 @@ interface QuotationTabProps {
 
 export default function QuotationTab({ products = [] }: QuotationTabProps) {
   const { bankDetails } = useBankDetails();
+  const { showConfirm, showAlert } = useAppDialog();
   // Customer details state
   const [customer, setCustomer] = useState({
     name: '',
@@ -201,7 +203,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
   // Save quotation to backend database
   const handleSaveQuotation = async (isNewCopy: boolean = false) => {
     if (!customer.name.trim()) {
-      alert('Please enter a Customer Name before saving.');
+      await showAlert({ title: 'Missing Customer Name', message: 'Please enter a Customer Name before saving.', variant: 'warning' });
       return null;
     }
 
@@ -235,7 +237,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
 
       if (!res.ok) {
         const err = await res.json();
-        alert(err.error || 'Failed to save quotation');
+        await showAlert({ title: 'Save Failed', message: err.error || 'Failed to save quotation', variant: 'error' });
         return null;
       }
 
@@ -253,7 +255,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
       return saved;
     } catch (err) {
       console.error('Error saving quotation:', err);
-      alert('Failed to save quotation.');
+      await showAlert({ title: 'Save Failed', message: 'Failed to save quotation.', variant: 'error' });
       return null;
     } finally {
       setIsSaving(false);
@@ -303,7 +305,13 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
 
   // Delete quotation from history
   const deleteQuotation = async (id: number, quoteNumber: string) => {
-    if (!confirm(`Are you sure you want to delete quotation #${quoteNumber}?`)) return;
+    const confirmed = await showConfirm({
+      title: 'Delete Quotation',
+      message: `Are you sure you want to delete quotation #${quoteNumber}?`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       const res = await fetch(`/api/quotations?id=${id}`, { method: 'DELETE' });
       if (res.ok) {
@@ -321,7 +329,11 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
   const exportPDFHelper = (custData: any, dept: 'GST' | 'Expense', itemsList: QuotationItem[], extraChargesVal: number = 0, quoteNum?: string) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
-      alert('Pop-up blocker is preventing PDF export. Please allow popups for this site.');
+      void showAlert({
+        title: 'Pop-up Blocked',
+        message: 'Pop-up blocker is preventing PDF export. Please allow popups for this site.',
+        variant: 'warning',
+      });
       return;
     }
 
@@ -646,7 +658,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
   // Export PDF template & auto save
   const handleExportPDF = async () => {
     if (!customer.name.trim()) {
-      alert('Please enter a Customer Name before exporting.');
+      await showAlert({ title: 'Missing Customer Name', message: 'Please enter a Customer Name before exporting.', variant: 'warning' });
       return;
     }
 

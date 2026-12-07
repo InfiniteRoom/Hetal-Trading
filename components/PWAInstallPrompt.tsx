@@ -2,11 +2,13 @@
 
 import React, { useState, useEffect } from 'react';
 import { FiDownload, FiX, FiShare, FiPlusSquare } from 'react-icons/fi';
+import { useAppDialog } from './AppDialogProvider';
 
 const SNOOZE_DURATION_MS = 30 * 24 * 60 * 60 * 1000; // 30 Days in milliseconds
 const LOCAL_STORAGE_KEY = 'pwa_prompt_dismissed_time';
 
 export default function PWAInstallPrompt() {
+  const { showAlert } = useAppDialog();
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
@@ -82,7 +84,11 @@ export default function PWAInstallPrompt() {
     } else if (isIOS) {
       setShowIOSGuide(true);
     } else {
-      alert("To install Hetal Trading Co. (https://hetal-trading.vercel.app/) on your device:\n1. Open https://hetal-trading.vercel.app/ in Chrome or Edge\n2. Click the 'Install' icon in your browser address bar, or open the browser menu (⋮) and select 'Install Hetal Trading Co.'");
+      await showAlert({
+        title: 'Install Hetal Trading Co.',
+        message: "To install Hetal Trading Co. (https://hetal-trading.vercel.app/) on your device:\n1. Open https://hetal-trading.vercel.app/ in Chrome or Edge\n2. Click the 'Install' icon in your browser address bar, or open the browser menu (⋮) and select 'Install Hetal Trading Co.'",
+        variant: 'info',
+      });
       handleDismiss();
     }
   };
