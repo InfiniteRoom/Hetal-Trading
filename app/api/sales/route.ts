@@ -91,7 +91,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { billNumber, clientId, items, date } = await req.json();
+    const { billNumber, clientId, items, date, isPaid } = await req.json();
+    const markAsPaid = Boolean(isPaid);
 
     if (!billNumber || !clientId || !items || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json(
@@ -171,9 +172,11 @@ export async function POST(req: NextRequest) {
       qtyMap.set(item.productId, (qtyMap.get(item.productId) || 0) + item.qtyVal);
     }
 
+    const saleDate = date ? parseDateAsNoonUtc(date) : new Date();
+
     // Prepare sales data for fast bulk insertion
     const salesDataToCreate = validatedItems.map(({ productId, qtyVal, extraVal, amountVal }) => ({
-      date: date ? parseDateAsNoonUtc(date) : new Date(),
+      date: saleDate,
       billNumber,
       productId,
       quantity: qtyVal,
@@ -181,9 +184,11 @@ export async function POST(req: NextRequest) {
       amount: amountVal,
       extraCharges: extraVal,
       createdBy: currentUser.id,
-      isPaid: false,
-      receivedAmount: 0,
+      isPaid: markAsPaid,
+      receivedAmount: markAsPaid ? Number((amountVal + extraVal).toFixed(2)) : 0,
     }));
+
+    const totalBillAmount = validatedItems.reduce((sum, it) => sum + it.amountVal + it.extraVal, 0);
 
     // Ultra-fast transaction (<30ms) using bulk SQL queries to eliminate timeouts completely
     await prisma.$transaction(
@@ -202,6 +207,22 @@ export async function POST(req: NextRequest) {
         await tx.sales.createMany({
           data: salesDataToCreate,
         });
+
+        // 3. If marked as paid on creation, record the CREDIT ledger entry so paid/due totals stay in sync
+        if (markAsPaid && totalBillAmount > 0) {
+          const roleStr = currentUser.role === Role.ADMIN ? 'admin' : currentUser.role.toLowerCase();
+          await tx.ledger.create({
+            data: {
+              type: 'CREDIT',
+              clientId: Number(clientId),
+              department: 'GST',
+              amount: Math.round(totalBillAmount),
+              date: saleDate,
+              summary: `mark as paid by ${roleStr} | Bill #${billNumber}`,
+              createdBy: currentUser.id,
+            },
+          });
+        }
       },
       { maxWait: 10000, timeout: 30000 }
     );

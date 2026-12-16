@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
-import { isValidIndianPincode, toTitleCase } from '@/lib/formatters';
+import { isValidIndianPhone, isValidIndianPincode, toTitleCase } from '@/lib/formatters';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,6 +35,13 @@ export async function POST(req: NextRequest) {
     if (!name || !mobileNumber || !address || !state || !pincode) {
       return NextResponse.json(
         { error: 'Name, mobile number, address, state, and pincode are required' },
+        { status: 400 }
+      );
+    }
+
+    if (!isValidIndianPhone(String(mobileNumber))) {
+      return NextResponse.json(
+        { error: 'Invalid mobile number. Please enter a valid 10-digit Indian mobile number starting with 6-9.' },
         { status: 400 }
       );
     }
@@ -90,6 +97,13 @@ export async function PUT(req: NextRequest) {
 
     if (!id || !name || !mobileNumber || !address || !state || !pincode) {
       return NextResponse.json({ error: 'All fields are required' }, { status: 400 });
+    }
+
+    if (!isValidIndianPhone(String(mobileNumber))) {
+      return NextResponse.json(
+        { error: 'Invalid mobile number. Please enter a valid 10-digit Indian mobile number starting with 6-9.' },
+        { status: 400 }
+      );
     }
 
     if (!isValidIndianPincode(String(pincode))) {

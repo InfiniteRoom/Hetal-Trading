@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
+import { isValidIndianPhone } from '@/lib/formatters';
 
 export const dynamic = 'force-dynamic';
 
@@ -167,6 +168,13 @@ export async function POST(req: NextRequest) {
 
     if (!customerName || !items || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: 'Customer Name and at least one item are required' }, { status: 400 });
+    }
+
+    if (mobileNumber && String(mobileNumber).trim() && !isValidIndianPhone(String(mobileNumber))) {
+      return NextResponse.json(
+        { error: 'Invalid mobile number. Please enter a valid 10-digit Indian mobile number (starting with 6-9).' },
+        { status: 400 }
+      );
     }
 
     const dateObj = date ? new Date(date) : new Date();

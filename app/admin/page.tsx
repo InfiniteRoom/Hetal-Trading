@@ -14,7 +14,7 @@ import QuotationTab from './components/QuotationTab';
 import ProductCategoriesTab from './components/ProductCategoriesTab';
 import { usePathname } from 'next/navigation';
 import * as XLSX from 'xlsx';
-import { formatCurrency, formatAmount, toTitleCase, sanitizeIndianPincode, isValidIndianPincode } from '@/lib/formatters';
+import { formatCurrency, formatAmount, toTitleCase, sanitizeIndianPincode, isValidIndianPincode, sanitizeIndianPhone, isValidIndianPhone } from '@/lib/formatters';
 import { exportCustomerDuesToExcel, exportProductsToExcel } from '@/lib/excelExport';
 import { getTodayDateString, toYYYYMMDD, formatDate, formatDateShort } from '@/lib/dateUtils';
 import { 
@@ -258,6 +258,9 @@ function AdminDashboard() {
   // Searchable Client dropdown
   const [clientSearchTerm, setClientSearchTerm] = useState('');
   const [isClientDropdownOpen, setIsClientDropdownOpen] = useState(false);
+  const [quickAddClientFromSales, setQuickAddClientFromSales] = useState(false);
+  const [quickAddProductRowId, setQuickAddProductRowId] = useState<string | null>(null);
+  const [isPaidOnSave, setIsPaidOnSave] = useState(false);
   const [billingDept, setBillingDept] = useState<'GST' | 'Expense'>('GST');
 
   // Forms States
@@ -750,11 +753,20 @@ function AdminDashboard() {
       const res = await axios.post('/api/clients', data);
       return res.data;
     },
-    onSuccess: () => {
+    onSuccess: (createdClient: ClientData) => {
       queryClient.invalidateQueries({ queryKey: ['clients'] });
       setClientSuccess('Customer created successfully!');
       setClientError('');
       setClientForm({ name: '', mobileNumber: '', address: '', state: '', pincode: '', gstNumber: '', maxDueDays: 30 });
+      if (quickAddClientFromSales && createdClient?.id) {
+        setBillingClientId(String(createdClient.id));
+        setClientSearchTerm('');
+        setIsClientDropdownOpen(false);
+        setQuickAddClientFromSales(false);
+        setClientSuccess('');
+        setIsClientModalOpen(false);
+        return;
+      }
       setTimeout(() => {
         setClientSuccess('');
         setIsClientModalOpen(false);
@@ -805,11 +817,35 @@ function AdminDashboard() {
       const res = await axios.post('/api/products', data);
       return res.data;
     },
-    onSuccess: () => {
+    onSuccess: (createdProduct: Product) => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       setIsProductModalOpen(false);
       setProductForm({ name: '', hsnCode: '', purchasePrice: 0, sellingPrice: 0, gstRate: 18, unit: 'mtr', productFrom: 'GST', inventory: 0 });
       setProductError('');
+      if (quickAddProductRowId && createdProduct?.id) {
+        const targetRowId = quickAddProductRowId;
+        setBillingItems((prev) =>
+          prev.map((row) => {
+            if (row.id !== targetRowId) return row;
+            const price = createdProduct.sellingPrice || createdProduct.purchasePrice || 0;
+            const gstRate = createdProduct.gstRate ?? 18;
+            const base = price * row.quantity;
+            const raw = base + base * (gstRate / 100);
+            const discPercent = row.discountPercent ?? 0;
+            const discAmount = raw * (discPercent / 100);
+            return {
+              ...row,
+              productId: String(createdProduct.id),
+              sellingPrice: price,
+              amount: Math.max(0, raw - discAmount),
+              discount: discAmount,
+            };
+          })
+        );
+        setProductSearchTerms((prev) => ({ ...prev, [targetRowId]: createdProduct.name }));
+        setActiveProductDropdownRowId(null);
+        setQuickAddProductRowId(null);
+      }
     },
     onError: (err: any) => {
       setProductError(err.response?.data?.error || 'Failed to add product');
@@ -932,7 +968,7 @@ function AdminDashboard() {
   };
 
   const generateBillMutation = useMutation({
-    mutationFn: async (data: { billNumber: string; clientId: number; items: BillingItem[]; date?: string }) => {
+    mutationFn: async (data: { billNumber: string; clientId: number; items: BillingItem[]; date?: string; isPaid?: boolean }) => {
       const res = await axios.post('/api/sales', data);
       return res.data;
     },
@@ -940,11 +976,14 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['sales-history'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['clients'] });
+      queryClient.invalidateQueries({ queryKey: ['ledgers'] });
+      queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
       setInvoiceSales(data);
       setIsDailyEntryModalOpen(false);
       setBillingClientId('');
       setBillNumber('');
       setBillExtraCharges(0);
+      setIsPaidOnSave(false);
       setSelectedDate(getTodayDateString());
       setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
       setBillingError('');
@@ -1364,6 +1403,10 @@ function AdminDashboard() {
       setClientError('Name, mobile, and address fields are required');
       return;
     }
+    if (!isValidIndianPhone(clientForm.mobileNumber)) {
+      setClientError('Please enter a valid 10-digit Indian mobile number (starting with 6-9)');
+      return;
+    }
     if (!isValidIndianPincode(clientForm.pincode)) {
       setClientError('Please enter a valid 6-digit Indian pincode (starting with 1-9)');
       return;
@@ -1659,7 +1702,7 @@ function AdminDashboard() {
         ...payload,
       });
     } else {
-      generateBillMutation.mutate({ ...payload, clientId: Number(billingClientId) });
+      generateBillMutation.mutate({ ...payload, clientId: Number(billingClientId), isPaid: isPaidOnSave });
     }
   };
 
@@ -2599,6 +2642,10 @@ function AdminDashboard() {
     e.preventDefault();
     if (!vendorForm.name || !vendorForm.mobileNumber || !vendorForm.address) {
       setVendorError('Name, mobile, and address fields are required');
+      return;
+    }
+    if (!isValidIndianPhone(vendorForm.mobileNumber)) {
+      setVendorError('Please enter a valid 10-digit Indian mobile number (starting with 6-9)');
       return;
     }
     if (editingVendor) {
@@ -4254,7 +4301,7 @@ function AdminDashboard() {
                           <td className="px-3 py-2 text-right font-mono text-zinc-800 text-xs">₹{(prod.sellingPrice || 0).toFixed(2)}</td>
                           <td className="px-3 py-2 text-center font-mono text-zinc-800 text-xs">{`${prod.gstRate ?? 18}%`}</td>
                           <td className={`px-3 py-2 text-center font-mono font-bold text-xs ${prod.inventory <= 5 ? 'text-rose-600' : 'text-zinc-600'}`}>
-                            {prod.inventory} {prod.unit}s
+                            {prod.inventory} / {prod.unit}s
                           </td>
                           <td className="px-3 py-2 text-right">
                             <div className="flex items-center justify-end space-x-3">
@@ -5968,7 +6015,7 @@ function AdminDashboard() {
 
       {/* 1. Add / Edit Client Modal */}
       {isClientModalOpen && (
-        <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-[70] flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-zinc-100 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
               <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">
@@ -6015,13 +6062,21 @@ function AdminDashboard() {
                     Mobile Number
                   </label>
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    pattern="[6-9][0-9]{9}"
                     value={clientForm.mobileNumber}
-                    onChange={(e) => setClientForm({ ...clientForm, mobileNumber: e.target.value })}
+                    onChange={(e) => setClientForm({ ...clientForm, mobileNumber: sanitizeIndianPhone(e.target.value) })}
                     placeholder="e.g. 9876543210"
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
+                  {clientForm.mobileNumber && !isValidIndianPhone(clientForm.mobileNumber) && (
+                    <p className="mt-1 text-[10px] font-semibold text-rose-600">
+                      Enter a valid 10-digit Indian mobile number (starting with 6-9)
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
@@ -6130,7 +6185,7 @@ function AdminDashboard() {
 
       {/* 2. Add / Edit Product Modal */}
       {isProductModalOpen && (
-        <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-zinc-950/40 backdrop-blur-xs z-[70] flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-zinc-100 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="p-5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50/50">
               <h4 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">
@@ -6670,7 +6725,34 @@ function AdminDashboard() {
                               </button>
                             ))}
                           {(clients || []).filter((c) => c.name.toLowerCase().includes(clientSearchTerm.toLowerCase()) || c.mobileNumber.includes(clientSearchTerm)).length === 0 && (
-                            <div className="px-4 py-3 text-xs text-zinc-400 italic text-center">No matching clients</div>
+                            <div className="p-3 text-center space-y-2">
+                              <div className="text-xs text-zinc-400 italic">No matching clients</div>
+                              <button
+                                type="button"
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  setEditingClient(null);
+                                  setClientForm({
+                                    name: toTitleCase(clientSearchTerm.trim()),
+                                    mobileNumber: '',
+                                    address: '',
+                                    state: '',
+                                    pincode: '',
+                                    gstNumber: '',
+                                    maxDueDays: 30,
+                                  });
+                                  setClientError('');
+                                  setClientSuccess('');
+                                  setQuickAddClientFromSales(true);
+                                  setIsClientDropdownOpen(false);
+                                  setIsClientModalOpen(true);
+                                }}
+                                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[#0B2747] hover:bg-[#1BA8E6] rounded-xl transition-colors cursor-pointer"
+                              >
+                                <FiPlus className="h-3.5 w-3.5" />
+                                Add Customer{clientSearchTerm.trim() ? ` "${toTitleCase(clientSearchTerm.trim())}"` : ''}
+                              </button>
+                            </div>
                           )}
                         </div>
                       )}
@@ -6822,8 +6904,34 @@ function AdminDashboard() {
                                         const query = (productSearchTerms[item.id] || '').toLowerCase();
                                         return !query || p.name.toLowerCase().includes(query) || p.hsnCode.toLowerCase().includes(query);
                                       }).length === 0 && (
-                                        <div className="px-4 py-3 text-xs text-zinc-400 italic text-center font-medium">
-                                          No matching products
+                                        <div className="p-3 text-center space-y-2">
+                                          <div className="text-xs text-zinc-400 italic font-medium">No matching products</div>
+                                          <button
+                                            type="button"
+                                            onMouseDown={(e) => {
+                                              e.preventDefault();
+                                              const typedName = toTitleCase((productSearchTerms[item.id] || '').trim());
+                                              setEditingProduct(null);
+                                              setProductForm({
+                                                name: typedName,
+                                                hsnCode: '',
+                                                purchasePrice: '',
+                                                sellingPrice: '',
+                                                gstRate: 18,
+                                                unit: 'mtr',
+                                                productFrom: 'GST',
+                                                inventory: '',
+                                              });
+                                              setProductError('');
+                                              setQuickAddProductRowId(item.id);
+                                              setActiveProductDropdownRowId(null);
+                                              setIsProductModalOpen(true);
+                                            }}
+                                            className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[#0B2747] hover:bg-[#1BA8E6] rounded-xl transition-colors cursor-pointer"
+                                          >
+                                            <FiPlus className="h-3.5 w-3.5" />
+                                            Add Product{(productSearchTerms[item.id] || '').trim() ? ` "${toTitleCase((productSearchTerms[item.id] || '').trim())}"` : ''}
+                                          </button>
                                         </div>
                                       )}
                                     </div>
@@ -6989,7 +7097,18 @@ function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="flex items-center space-x-4">
+                <div className="flex flex-wrap items-center gap-4">
+                  {!editingBillNumber && (
+                    <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-50 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={isPaidOnSave}
+                        onChange={(e) => setIsPaidOnSave(e.target.checked)}
+                        className="h-4 w-4 rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                      />
+                      <span className="text-xs font-bold text-emerald-800">Mark as Paid</span>
+                    </label>
+                  )}
                   <div className="text-right">
                     <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Grand Total</span>
                     <span className="text-xl font-black text-emerald-600 font-mono">₹{totals.grand.toFixed(2)}</span>
@@ -6999,6 +7118,7 @@ function AdminDashboard() {
                     onClick={() => {
                       setIsDailyEntryModalOpen(false);
                       setEditingBillNumber(null);
+                      setIsPaidOnSave(false);
                     }}
                     className="px-4 py-2 border border-zinc-200 hover:bg-zinc-50 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer"
                   >
@@ -7339,13 +7459,21 @@ function AdminDashboard() {
                   Mobile Number
                 </label>
                 <input
-                  type="text"
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  pattern="[6-9][0-9]{9}"
                   value={vendorForm.mobileNumber}
-                  onChange={(e) => setVendorForm({ ...vendorForm, mobileNumber: e.target.value })}
+                  onChange={(e) => setVendorForm({ ...vendorForm, mobileNumber: sanitizeIndianPhone(e.target.value) })}
                   placeholder="e.g. 9876543210"
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono bg-white"
                   required
                 />
+                {vendorForm.mobileNumber && !isValidIndianPhone(vendorForm.mobileNumber) && (
+                  <p className="mt-1 text-[10px] font-semibold text-rose-600">
+                    Enter a valid 10-digit Indian mobile number (starting with 6-9)
+                  </p>
+                )}
               </div>
 
               <div>

@@ -36,3 +36,17 @@ export function sanitizeIndianPincode(value: string): string {
 export function isValidIndianPincode(value: string): boolean {
   return /^[1-9][0-9]{5}$/.test(value.trim());
 }
+
+/**
+ * Strips non-digit characters and limits to 10 digits for Indian mobile numbers.
+ */
+export function sanitizeIndianPhone(value: string): string {
+  return value.replace(/\D/g, '').slice(0, 10);
+}
+
+/**
+ * Validates a 10-digit Indian mobile number (must start with 6-9).
+ */
+export function isValidIndianPhone(value: string): boolean {
+  return /^[6-9][0-9]{9}$/.test(value.trim());
+}

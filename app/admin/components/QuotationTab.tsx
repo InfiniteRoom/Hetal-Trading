@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { sanitizeIndianPhone, isValidIndianPhone } from '@/lib/formatters';
 import { 
   FiPlus, 
   FiTrash2, 
@@ -201,6 +202,10 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
   const handleSaveQuotation = async (isNewCopy: boolean = false) => {
     if (!customer.name.trim()) {
       await showAlert({ title: 'Missing Customer Name', message: 'Please enter a Customer Name before saving.', variant: 'warning' });
+      return null;
+    }
+    if (customer.mobileNumber.trim() && !isValidIndianPhone(customer.mobileNumber)) {
+      await showAlert({ title: 'Invalid Mobile Number', message: 'Please enter a valid 10-digit Indian mobile number (starting with 6-9).', variant: 'warning' });
       return null;
     }
 
@@ -765,13 +770,21 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                   <FiPhone className="h-4 w-4" />
                 </span>
                 <input
-                  type="text"
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  pattern="[6-9][0-9]{9}"
                   value={customer.mobileNumber}
-                  onChange={(e) => setCustomer({ ...customer, mobileNumber: e.target.value })}
+                  onChange={(e) => setCustomer({ ...customer, mobileNumber: sanitizeIndianPhone(e.target.value) })}
                   placeholder="e.g. 9876543210"
                   className="w-full pl-10 pr-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono bg-white"
                 />
               </div>
+              {customer.mobileNumber && !isValidIndianPhone(customer.mobileNumber) && (
+                <p className="mt-1 text-[10px] font-semibold text-rose-600">
+                  Enter a valid 10-digit Indian mobile number (starting with 6-9)
+                </p>
+              )}
             </div>
 
             <div>
