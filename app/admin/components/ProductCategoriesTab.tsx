@@ -38,7 +38,8 @@ export default function ProductCategoriesTab() {
       const res = await axios.get('/api/products/categories');
       return res.data;
     },
-    staleTime: 1000 * 60 * 2,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const activeCategory = useMemo(

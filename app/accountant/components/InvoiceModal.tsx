@@ -188,7 +188,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '<tbody>' + itemRows + '<\/tbody><\/table>' +
       '<div class="totals"><div class="totals-box">' +
       '<div class="totals-row"><span>Subtotal:<\/span><span>\u20b9' + formatAmount(subtotal) + '<\/span><\/div>' +
-      '<div class="totals-row"><span>Total Extra Charges:<\/span><span>\u20b9' + formatAmount(totalExtra) + '<\/span><\/div>' +
+      '<div class="totals-row"><span>Total Shipping Charges:<\/span><span>\u20b9' + formatAmount(totalExtra) + '<\/span><\/div>' +
       '<div class="totals-row"><span>Grand Total:<\/span><span>\u20b9' + formatAmount(grandTotal) + '<\/span><\/div>' +
       '<div class="totals-row"><span>Received Amount:<\/span><span style="color:#059669;font-weight:700;">\u20b9' + formatAmount(totalReceived) + '<\/span><\/div>' +
       '<div class="totals-row grand"><span>Remaining Due:<\/span><span class="grand-amount" style="color:#dc2626;">\u20b9' + formatAmount(totalDue) + '<\/span><\/div>' +
@@ -332,7 +332,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
                 <span className="font-medium text-zinc-900">{formatCurrency(subtotal)}</span>
               </div>
               <div className="flex justify-between">
-                <span>Total Extra Charges:</span>
+                <span>Total Shipping Charges:</span>
                 <span className="font-medium text-zinc-900">{formatCurrency(totalExtra)}</span>
               </div>
               <div className="flex justify-between">

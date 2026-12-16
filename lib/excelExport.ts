@@ -315,7 +315,7 @@ export async function exportLedgerReportExcel(
     'Product',
     'Quantity (meter)',
     'Base Amount (₹)',
-    'Extra Charges (₹)',
+    'Shipping Charges (₹)',
     'Total Debit (₹)',
     'Received (₹)',
     'Outstanding (₹)',
@@ -484,7 +484,7 @@ export async function exportStatementExcel(
     'Quantity': number;
     'Unit': string;
     'Amount (₹)': number;
-    'Extra Charges (₹)': number;
+    'Shipping Charges (₹)': number;
     'Total Invoice (₹)': number;
     'Days Outstanding': number;
     'Allowed Term (Days)': number;
@@ -516,7 +516,7 @@ export async function exportStatementExcel(
     'Quantity',
     'Unit',
     'Amount (₹)',
-    'Extra Charges (₹)',
+    'Shipping Charges (₹)',
     'Total Invoice (₹)',
     'Days Outstanding',
     'Allowed Term (Days)',
@@ -542,7 +542,7 @@ export async function exportStatementExcel(
       row['Quantity'],
       row['Unit'],
       row['Amount (₹)'],
-      row['Extra Charges (₹)'],
+      row['Shipping Charges (₹)'],
       row['Total Invoice (₹)'],
       row['Days Outstanding'],
       row['Allowed Term (Days)'],
@@ -658,7 +658,7 @@ export async function exportInvoiceModalExcel(
     'Quantity',
     'Unit',
     'Rate (₹)',
-    'Extra Charges (₹)',
+    'Shipping Charges (₹)',
     'Total Amount (₹)',
   ];
 
@@ -710,7 +710,7 @@ export async function exportInvoiceModalExcel(
   // Totals Summary Block
   const summaryRows = [
     ['Subtotal (₹)', Math.round(subtotal)],
-    ['Total Extra Charges (₹)', Math.round(totalExtra)],
+    ['Total Shipping Charges (₹)', Math.round(totalExtra)],
     ['Grand Total (₹)', Math.round(grandTotal)],
     ['Received Amount (₹)', Math.round(totalReceived)],
     ['Remaining Due (₹)', Math.round(totalDue)],

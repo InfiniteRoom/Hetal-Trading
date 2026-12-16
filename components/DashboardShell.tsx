@@ -18,11 +18,14 @@ import {
   FiShoppingCart,
   FiClipboard,
   FiCreditCard,
-  FiTag
+  FiTag,
+  FiDollarSign,
+  FiPercent
 } from 'react-icons/fi';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import BankDetailsModal from './BankDetailsModal';
+import GstCalculatorModal from './GstCalculatorModal';
 
 interface DashboardShellProps {
   children: React.ReactNode;
@@ -45,6 +48,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMastersOpen, setIsMastersOpen] = useState(false);
   const [isBankDetailsModalOpen, setIsBankDetailsModalOpen] = useState(false);
+  const [isGstCalculatorOpen, setIsGstCalculatorOpen] = useState(false);
 
   const getInitials = (name: string) => {
     return name
@@ -82,6 +86,7 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
           { name: 'Purchase', href: '/admin/purchases', tab: 'purchases', icon: FiShoppingCart },
           { name: 'Invoice', href: '/admin/bills', tab: 'bills', icon: FiShoppingBag },
           { name: 'Quotation', href: '/admin/quotation', tab: 'quotation', icon: FiClipboard },
+          { name: 'Expenses', href: '/admin/expenses', tab: 'expenses', icon: FiDollarSign },
         ];
       default:
         return [];
@@ -213,7 +218,17 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
             </div>
 
             {/* Right: User Profile Menu & Sign Out */}
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2 sm:space-x-4">
+              <button
+                type="button"
+                onClick={() => setIsGstCalculatorOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#1BA8E6]/30 bg-[#1BA8E6]/10 hover:bg-[#1BA8E6] text-[#0B2747] hover:text-white text-xs font-bold transition-all cursor-pointer shadow-2xs"
+                title="Open GST Calculator"
+              >
+                <FiPercent className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">GST Calc</span>
+              </button>
+
               {/* Desktop Profile Info & Dropdown Trigger */}
               <div className="relative">
                 <button
@@ -277,6 +292,18 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
                           >
                             <FiTag className="mr-2.5 h-4 w-4 text-zinc-500" />
                             Product Categories
+                          </Link>
+                          <Link
+                            href="/admin/units"
+                            onClick={() => setIsProfileOpen(false)}
+                            className={`flex w-full items-center px-3 py-2 text-sm font-semibold rounded-xl transition-colors duration-150 mb-1 ${
+                              isTabActive('units')
+                                ? 'bg-zinc-100 text-zinc-900'
+                                : 'text-zinc-700 hover:bg-zinc-50'
+                            }`}
+                          >
+                            <FiLayers className="mr-2.5 h-4 w-4 text-zinc-500" />
+                            Units
                           </Link>
                           <button
                             type="button"
@@ -426,6 +453,11 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
           onClose={() => setIsBankDetailsModalOpen(false)}
         />
       )}
+
+      <GstCalculatorModal
+        isOpen={isGstCalculatorOpen}
+        onClose={() => setIsGstCalculatorOpen(false)}
+      />
     </div>
   );
 }

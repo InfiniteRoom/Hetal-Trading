@@ -629,7 +629,7 @@ export default function SalesReturnModal({
                           <div className="flex flex-wrap items-center gap-4">
                             <div className="flex items-center space-x-2">
                               <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">
-                                Extra Charges (₹):
+                                Shipping Charges (₹):
                               </span>
                               <input
                                 type="number"
@@ -644,7 +644,7 @@ export default function SalesReturnModal({
 
                             <div className="flex items-center space-x-2">
                               <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">
-                                Extra GST:
+                                Shipping GST:
                               </span>
                               <select
                                 value={billExtraGstRate}
@@ -674,17 +674,17 @@ export default function SalesReturnModal({
                 <span className="font-bold text-zinc-800 font-mono">₹{totals.sub.toFixed(2)}</span>
               </div>
               <div>
-                <span>Extra Charges: </span>
+                <span>Shipping Charges: </span>
                 <span className="font-bold text-zinc-800 font-mono">₹{totals.extraBase.toFixed(2)}</span>
               </div>
               {totals.extraGstAmount > 0 && (
                 <div>
-                  <span>Extra GST ({totals.extraGstRate}%): </span>
+                  <span>Shipping GST ({totals.extraGstRate}%): </span>
                   <span className="font-bold text-amber-600 font-mono">+₹{totals.extraGstAmount.toFixed(2)}</span>
                 </div>
               )}
               <div>
-                <span>Total Extra: </span>
+                <span>Total Shipping: </span>
                 <span className="font-bold text-amber-700 font-mono">₹{totals.extra.toFixed(2)}</span>
               </div>
             </div>

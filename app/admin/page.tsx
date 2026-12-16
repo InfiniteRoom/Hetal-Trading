@@ -12,6 +12,9 @@ import { useAppDialog } from '@/components/AppDialogProvider';
 import LedgersTab from './components/LedgersTab';
 import QuotationTab from './components/QuotationTab';
 import ProductCategoriesTab from './components/ProductCategoriesTab';
+import UnitsTab from './components/UnitsTab';
+import ExpensesTab from './components/ExpensesTab';
+import UnitSelectDropdown from '@/components/UnitSelectDropdown';
 import { usePathname } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { formatCurrency, formatAmount, toTitleCase, sanitizeIndianPincode, isValidIndianPincode, sanitizeIndianPhone, isValidIndianPhone, INDIAN_STATES, normalizeIndianState, isValidPincodeForState, sanitizeGstNumber, isValidGstNumber } from '@/lib/formatters';
@@ -466,11 +469,14 @@ function AdminDashboard() {
     vendorId: '',
   });
   const [purchaseItems, setPurchaseItems] = useState<PurchaseFormItem[]>([createEmptyPurchaseItem()]);
+  const [purchaseShippingCharges, setPurchaseShippingCharges] = useState<string>('');
+  const [purchaseShippingGstRate, setPurchaseShippingGstRate] = useState<number>(18);
   const [purchaseError, setPurchaseError] = useState('');
 
   // Dropdown search terms and states
   const [purchaseVendorSearch, setPurchaseVendorSearch] = useState('');
   const [isPurchaseVendorDropdownOpen, setIsPurchaseVendorDropdownOpen] = useState(false);
+  const [quickAddVendorFromPurchase, setQuickAddVendorFromPurchase] = useState(false);
   const [vendorSearchQuery, setVendorSearchQuery] = useState('');
   const [purchaseDept, setPurchaseDept] = useState<'GST' | 'Expense'>('GST');
   const [purchaseTableDept, setPurchaseTableDept] = useState<'ALL' | 'GST' | 'Expense'>('ALL');
@@ -504,8 +510,8 @@ function AdminDashboard() {
       const res = await axios.get('/api/admin/users');
       return res.data;
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   // 2. Fetch KPI stats
@@ -515,8 +521,19 @@ function AdminDashboard() {
       const res = await axios.get('/api/admin/stats');
       return res.data;
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
+
+  // 2b. Fetch Shop Expenses for dashboard profit & revenue calculation
+  const { data: shopExpenses = [] } = useQuery<Array<{ id: number; date: string; name: string; amount: number }>>({
+    queryKey: ['shop-expenses'],
+    queryFn: async () => {
+      const res = await axios.get('/api/expenses');
+      return res.data;
+    },
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   // 3. Fetch Clients
@@ -526,8 +543,8 @@ function AdminDashboard() {
       const res = await axios.get('/api/clients');
       return res.data;
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   // 4. Fetch Products
@@ -537,8 +554,8 @@ function AdminDashboard() {
       const res = await axios.get('/api/products');
       return res.data;
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   // 5. Fetch Sales Ledger
@@ -548,8 +565,8 @@ function AdminDashboard() {
       const res = await axios.get('/api/sales');
       return res.data;
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   // 5b. Fetch Sales Returns
@@ -559,8 +576,8 @@ function AdminDashboard() {
       const res = await axios.get('/api/sales/returns');
       return res.data;
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const deleteSalesReturnMutation = useMutation({
@@ -588,8 +605,8 @@ function AdminDashboard() {
       const res = await axios.get('/api/vendors');
       return res.data;
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   // 7. Fetch Purchases
@@ -599,8 +616,8 @@ function AdminDashboard() {
       const res = await axios.get('/api/purchases');
       return res.data;
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   // 8. Fetch Vendor Payments
@@ -610,8 +627,8 @@ function AdminDashboard() {
       const res = await axios.get('/api/vendors/payments');
       return res.data;
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   // 8b. Fetch Purchase Returns (Credit Notes)
@@ -621,8 +638,8 @@ function AdminDashboard() {
       const res = await axios.get('/api/purchases/returns');
       return res.data;
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const deletePurchaseReturnMutation = useMutation({
@@ -662,8 +679,8 @@ function AdminDashboard() {
       return res.data;
     },
     enabled: !!selectedClientForBills,
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const filteredProducts = useMemo(() => {
@@ -1038,11 +1055,20 @@ function AdminDashboard() {
       const res = await axios.post('/api/vendors', data);
       return res.data;
     },
-    onSuccess: () => {
+    onSuccess: (createdVendor: VendorData) => {
       queryClient.invalidateQueries({ queryKey: ['vendors'] });
       setIsVendorModalOpen(false);
       setVendorForm({ name: '', mobileNumber: '', address: '', gstNumber: '' });
       setVendorError('');
+      if (quickAddVendorFromPurchase && createdVendor?.id) {
+        setPurchaseCommonForm((prev) => ({
+          ...prev,
+          vendorId: String(createdVendor.id),
+        }));
+        setPurchaseVendorSearch(createdVendor.name || '');
+        setIsPurchaseVendorDropdownOpen(false);
+        setQuickAddVendorFromPurchase(false);
+      }
     },
     onError: (err: any) => {
       setVendorError(err.response?.data?.error || 'Failed to create vendor');
@@ -1125,13 +1151,15 @@ function AdminDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchases'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
       setPurchaseCommonForm({
         date: new Date().toISOString().split('T')[0],
         vendorId: '',
       });
       setPurchaseVendorSearch('');
       setPurchaseItems([createEmptyPurchaseItem()]);
+      setPurchaseShippingCharges('');
+      setPurchaseShippingGstRate(18);
       setPurchaseError('');
     },
     onError: (err: any) => {
@@ -1155,7 +1183,7 @@ function AdminDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchases'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
     },
     onError: (err: any) => {
       void showAlert({ title: 'Delete Failed', message: err.response?.data?.error || 'Failed to delete purchase record', variant: 'error' });
@@ -1174,13 +1202,15 @@ function AdminDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchases'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
       setPurchaseCommonForm({
         date: getTodayDateString(),
         vendorId: '',
       });
       setPurchaseVendorSearch('');
       setPurchaseItems([createEmptyPurchaseItem()]);
+      setPurchaseShippingCharges('');
+      setPurchaseShippingGstRate(18);
       setPurchaseError('');
     },
     onError: (err: any) => {
@@ -1474,12 +1504,20 @@ function AdminDashboard() {
       date: group.date ? toYYYYMMDD(group.date) : getTodayDateString(),
       vendorId: group.vendorId.toString(),
     });
+    const totalGroupShipping = group.items.reduce((sum, item) => sum + (item.extraCharges || 0), 0);
+    const firstIsExpense = group.items[0]?.product?.productFrom === 'Expense';
+    const shippingGstRate = firstIsExpense ? 0 : 18;
+    const shippingBase = firstIsExpense
+      ? totalGroupShipping
+      : (totalGroupShipping > 0 ? Number((totalGroupShipping / 1.18).toFixed(2)) : 0);
+    setPurchaseShippingCharges(shippingBase > 0 ? shippingBase.toString() : '');
+    setPurchaseShippingGstRate(shippingGstRate);
+
     setPurchaseItems(
       group.items.map((item, index) => {
         const isExpense = item.product?.productFrom === 'Expense';
-        const totalExtraWithGst = item.extraCharges || 0;
-        const extraBase = isExpense ? totalExtraWithGst : (totalExtraWithGst > 0 ? Math.round(totalExtraWithGst / 1.18) : 0);
-        const prodSubtotal = Math.max(0, item.totalAmount - totalExtraWithGst);
+        const itemExtra = item.extraCharges || 0;
+        const prodSubtotal = Math.max(0, item.totalAmount - itemExtra);
         const qty = item.quantity || 0;
         const disc = item.discountPercent || 0;
         const gstRate = isExpense ? 0 : ((item.product && item.product.gstRate !== undefined) ? Number(item.product.gstRate) : 18);
@@ -1504,7 +1542,7 @@ function AdminDashboard() {
           unitPrice: effectiveUnitPrice,
           discountPercent: (item.discountPercent || 0).toString(),
           totalAmount: prodSubtotal.toString(),
-          extraCharges: extraBase > 0 ? extraBase.toString() : '',
+          extraCharges: '',
           extraGstRate: isExpense ? 0 : 18,
         };
       })
@@ -1567,13 +1605,14 @@ function AdminDashboard() {
       }
     }
 
-    const formattedItems = purchaseItems.map((item) => {
+    const shippingBase = Number(purchaseShippingCharges) || 0;
+    const shippingGstRate = purchaseDept === 'Expense' ? 0 : (Number(purchaseShippingGstRate) || 0);
+    const totalShippingWithGst = Number((shippingBase * (1 + shippingGstRate / 100)).toFixed(2));
+
+    const formattedItems = purchaseItems.map((item, idx) => {
       const baseAmt = Number(item.totalAmount) || 0;
-      const extraBase = Number(item.extraCharges) || 0;
-      const extraGstRate = purchaseDept === 'Expense' ? 0 : (Number(item.extraGstRate) || 0);
-      const extraGstAmount = extraBase * (extraGstRate / 100);
-      const totalExtraWithGst = extraBase + extraGstAmount;
-      const finalNetTotal = baseAmt + totalExtraWithGst;
+      const itemShipping = idx === 0 ? totalShippingWithGst : 0;
+      const finalNetTotal = baseAmt + itemShipping;
 
       return {
         date: purchaseCommonForm.date,
@@ -1581,7 +1620,7 @@ function AdminDashboard() {
         vendorId: Number(purchaseCommonForm.vendorId),
         quantity: Number(item.quantity),
         totalAmount: finalNetTotal,
-        extraCharges: totalExtraWithGst,
+        extraCharges: itemShipping,
         discountPercent: Number(item.discountPercent) || 0,
       };
     });
@@ -1753,7 +1792,7 @@ function AdminDashboard() {
       `*Product:* ${sale.product.name} (${sale.product.productFrom})\n` +
       `*Quantity:* ${sale.quantity} ${sale.product.unit}(s)\n` +
       `*Subtotal:* ₹${sale.amount.toFixed(2)}\n` +
-      `*Extra Charges:* ₹${sale.extraCharges.toFixed(2)}\n` +
+      `*Shipping Charges:* ₹${sale.extraCharges.toFixed(2)}\n` +
       `*Grand Total:* ₹${(sale.amount + sale.extraCharges).toFixed(2)}\n` +
       `*Payment Status:* ${statusText}\n` +
       `--------------------------------\n` +
@@ -1844,7 +1883,7 @@ function AdminDashboard() {
 
     // --- DEBITS SECTION ---
     aoa.push(['DEBITS (INVOICES)']);
-    aoa.push(['Date', 'Bill Number', 'Product', 'Quantity (meter)', 'Base Amount (₹)', 'Extra Charges (₹)', 'Total Debit (₹)', 'Received (₹)', 'Outstanding (₹)', 'Days Elapsed', 'Status']);
+    aoa.push(['Date', 'Bill Number', 'Product', 'Quantity (meter)', 'Base Amount (₹)', 'Shipping Charges (₹)', 'Total Debit (₹)', 'Received (₹)', 'Outstanding (₹)', 'Days Elapsed', 'Status']);
     
     if (clientSales.length > 0) {
       clientSales.forEach((s: any) => {
@@ -1948,7 +1987,7 @@ function AdminDashboard() {
         'Quantity': s.quantity,
         'Unit': s.product.unit || '',
         'Amount (₹)': s.amount,
-        'Extra Charges (₹)': s.extraCharges,
+        'Shipping Charges (₹)': s.extraCharges,
         'Total (₹)': s.amount + s.extraCharges,
         'Days Elapsed': days,
         'Payment Status': s.isPaid ? 'PAID' : 'DUE'
@@ -1994,6 +2033,7 @@ function AdminDashboard() {
       label: string;
       totalSales: number;
       soldStockCost: number;
+      monthExpenses: number;
       monthProfit: number;
       outstandingDues: number;
       monthRevenue: number;
@@ -2021,6 +2061,7 @@ function AdminDashboard() {
       label: currMonthName,
       totalSales: 0,
       soldStockCost: 0,
+      monthExpenses: 0,
       monthProfit: 0,
       outstandingDues: 0,
       monthRevenue: 0,
@@ -2051,6 +2092,7 @@ function AdminDashboard() {
           label,
           totalSales: 0,
           soldStockCost: 0,
+          monthExpenses: 0,
           monthProfit: 0,
           outstandingDues: 0,
           monthRevenue: 0,
@@ -2104,8 +2146,50 @@ function AdminDashboard() {
       }
     });
 
+    // Aggregate shop expenses per month and deduct from Month Profit and Month Revenue
+    (shopExpenses || []).forEach((exp) => {
+      if (!exp.date) return;
+      const d = new Date(exp.date);
+      if (isNaN(d.getTime())) return;
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = d.toLocaleString('default', { month: 'long', year: 'numeric' });
+      if (!monthsMap[key]) {
+        monthsMap[key] = {
+          key,
+          label,
+          totalSales: 0,
+          soldStockCost: 0,
+          monthExpenses: 0,
+          monthProfit: 0,
+          outstandingDues: 0,
+          monthRevenue: 0,
+          salesCount: 0,
+          gstSales: 0,
+          expenseSales: 0,
+          reStockCost: 0,
+          phdStockCost: 0,
+          reProfit: 0,
+          phdProfit: 0,
+          gstDues: 0,
+          expenseDues: 0,
+          reRevenue: 0,
+          phdRevenue: 0,
+          gstSalesCount: 0,
+          expenseSalesCount: 0,
+        };
+      }
+      monthsMap[key].monthExpenses += Number(exp.amount) || 0;
+    });
+
+    Object.values(monthsMap).forEach((m) => {
+      m.monthProfit -= m.monthExpenses;
+      m.reProfit -= m.monthExpenses;
+      m.monthRevenue -= m.monthExpenses;
+      m.reRevenue -= m.monthExpenses;
+    });
+
     return Object.values(monthsMap).sort((a, b) => b.key.localeCompare(a.key));
-  }, [salesHistoryList]);
+  }, [salesHistoryList, shopExpenses]);
 
   // Selected Month details based on active dashboard department tab
   const selectedMonthData = useMemo(() => {
@@ -2115,6 +2199,7 @@ function AdminDashboard() {
       label: selectedMonthFilter,
       totalSales: 0,
       soldStockCost: 0,
+      monthExpenses: 0,
       monthProfit: 0,
       outstandingDues: 0,
       monthRevenue: 0,
@@ -2348,7 +2433,7 @@ function AdminDashboard() {
     vendors.forEach(v => {
       const totalPurchased = purchases
         .filter(p => p.vendorId === v.id)
-        .reduce((s, p) => s + (p.totalAmount || 0), 0);
+        .reduce((s, p) => s + Math.max(0, (p.totalAmount || 0) - (p.extraCharges || 0)), 0);
       const totalPaid = vendorPayments
         .filter(vp => vp.vendorId === v.id)
         .reduce((s, vp) => s + (vp.amount || 0), 0);
@@ -2376,7 +2461,7 @@ function AdminDashboard() {
     if (!selectedVendorForDetail) return 0;
     return purchases
       .filter((p) => p.vendorId === selectedVendorForDetail.id)
-      .reduce((sum, p) => sum + (p.totalAmount || 0), 0);
+      .reduce((sum, p) => sum + Math.max(0, (p.totalAmount || 0) - (p.extraCharges || 0)), 0);
   }, [purchases, selectedVendorForDetail]);
 
   const vendorTotalPaid = useMemo(() => {
@@ -2688,6 +2773,10 @@ function AdminDashboard() {
         return 'Product Specs Catalog';
       case 'categories':
         return 'Product Categories';
+      case 'units':
+        return 'Measuring Units';
+      case 'expenses':
+        return 'Shop Expenses';
       case 'users':
         return 'User operator credentials';
       default:
@@ -2741,7 +2830,7 @@ function AdminDashboard() {
                 <h4 className="text-xs font-black uppercase tracking-wider text-[#0B2747]">Business Financials</h4>
               </div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
               <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
                 <span className="text-[9px] font-bold text-zinc-400 block uppercase">Stock Valuation</span>
                 <span className="font-mono font-bold text-indigo-700">₹{inventoryValuation.activeVal.toFixed(2)}</span>
@@ -2751,8 +2840,12 @@ function AdminDashboard() {
                 <span className="font-mono font-bold text-sky-700">₹{selectedMonthData.totalSales.toFixed(2)}</span>
               </div>
               <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
+                <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Expenses</span>
+                <span className="font-mono font-bold text-orange-600">₹{selectedMonthData.monthExpenses.toFixed(2)}</span>
+              </div>
+              <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
                 <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Profit</span>
-                <span className="font-mono font-bold text-emerald-700">₹{selectedMonthData.monthProfit.toFixed(2)}</span>
+                <span className={`font-mono font-bold ${selectedMonthData.monthProfit < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>₹{selectedMonthData.monthProfit.toFixed(2)}</span>
               </div>
               <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
                 <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Dues</span>
@@ -2761,8 +2854,8 @@ function AdminDashboard() {
             </div>
           </div>
 
-          {/* 6 Summary stats widgets */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+          {/* 7 Summary stats widgets */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4">
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
               <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Inventory Purchase Price</span>
               <span className="text-xl font-black text-blue-600 font-mono block">₹{inventoryValuation.activeVal.toFixed(2)}</span>
@@ -2776,8 +2869,12 @@ function AdminDashboard() {
               <span className="text-xl font-black text-amber-600 font-mono block">₹{selectedMonthData.soldStockCost.toFixed(2)}</span>
             </div>
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
+              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Month Expenses</span>
+              <span className="text-xl font-black text-orange-600 font-mono block">₹{selectedMonthData.monthExpenses.toFixed(2)}</span>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
               <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Month Profit</span>
-              <span className="text-xl font-black text-[#1BA8E6] font-mono block">₹{selectedMonthData.monthProfit.toFixed(2)}</span>
+              <span className={`text-xl font-black font-mono block ${selectedMonthData.monthProfit < 0 ? 'text-rose-600' : 'text-[#1BA8E6]'}`}>₹{selectedMonthData.monthProfit.toFixed(2)}</span>
             </div>
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
               <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Month Outstanding Dues</span>
@@ -2785,7 +2882,7 @@ function AdminDashboard() {
             </div>
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
               <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Month Revenue</span>
-              <span className="text-xl font-black text-emerald-600 font-mono block">₹{selectedMonthData.monthRevenue.toFixed(2)}</span>
+              <span className={`text-xl font-black font-mono block ${selectedMonthData.monthRevenue < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>₹{selectedMonthData.monthRevenue.toFixed(2)}</span>
             </div>
           </div>
 
@@ -2934,6 +3031,7 @@ function AdminDashboard() {
                     <th className="py-3 px-4">Bills Issued</th>
                     <th className="py-3 px-4">Total Sale (₹)</th>
                     <th className="py-3 px-4">Sold Stock Cost (₹)</th>
+                    <th className="py-3 px-4">Month Expenses (₹)</th>
                     <th className="py-3 px-4">Month Profit (₹)</th>
                     <th className="py-3 px-4">Outstanding Dues (₹)</th>
                     <th className="py-3 px-4">Month Revenue (₹)</th>
@@ -2943,7 +3041,7 @@ function AdminDashboard() {
                 <tbody className="divide-y divide-zinc-100 text-xs font-medium">
                   {monthlyLogs.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="text-center py-6 text-zinc-400 text-xs">No monthly logs recorded yet.</td>
+                      <td colSpan={9} className="text-center py-6 text-zinc-400 text-xs">No monthly logs recorded yet.</td>
                     </tr>
                   ) : (
                     monthlyLogs.map((log) => {
@@ -2980,6 +3078,7 @@ function AdminDashboard() {
                             )}
                           </td>
                           <td className="py-3.5 px-4 text-amber-600 font-bold font-mono">₹{displayStockCost.toFixed(2)}</td>
+                          <td className="py-3.5 px-4 text-orange-600 font-bold font-mono">₹{log.monthExpenses.toFixed(2)}</td>
                           <td className="py-3.5 px-4 text-[#1BA8E6] font-bold font-mono">₹{displayProfit.toFixed(2)}</td>
                           <td className="py-3.5 px-4 text-rose-600 font-bold font-mono">₹{displayDues.toFixed(2)}</td>
                           <td className="py-3.5 px-4 text-emerald-600 font-bold font-mono">₹{displayRevenue.toFixed(2)}</td>
@@ -3153,7 +3252,7 @@ function AdminDashboard() {
                       <th className="px-3 py-2 text-right">Raw Total</th>
                       <th className="px-3 py-2 text-right">Discount</th>
                       <th className="px-3 py-2 text-right">Discounted Total</th>
-                      <th className="px-3 py-2 text-right">Extra Charges</th>
+                      <th className="px-3 py-2 text-right">Shipping Charges</th>
                       <th className="px-3 py-2 text-right">Total Price</th>
                       <th className="px-3 py-2 text-center">Status</th>
                       <th className="px-3 py-2 text-right">Actions</th>
@@ -3778,7 +3877,7 @@ function AdminDashboard() {
                           <th className="px-3 py-2 text-right font-semibold">Raw Total</th>
                           <th className="px-3 py-2 text-right font-semibold">Discount</th>
                           <th className="px-3 py-2 text-right font-semibold">Discounted Total</th>
-                          <th className="px-3 py-2 text-right font-semibold">Extra Charges</th>
+                          <th className="px-3 py-2 text-right font-semibold">Shipping Charges</th>
                           <th className="px-3 py-2 text-right font-semibold">Total Price</th>
                           <th className="px-3 py-2 text-right font-semibold">Received</th>
                           <th className="px-3 py-2 text-right font-semibold">Due</th>
@@ -4495,6 +4594,14 @@ function AdminDashboard() {
         <ProductCategoriesTab />
       )}
 
+      {activeTab === 'units' && (
+        <UnitsTab />
+      )}
+
+      {activeTab === 'expenses' && (
+        <ExpensesTab />
+      )}
+
       {/* ====================================================
           TAB: PURCHASES
           ==================================================== */}
@@ -4559,8 +4666,29 @@ function AdminDashboard() {
                       <div className="fixed inset-0 z-10" onClick={() => setIsPurchaseVendorDropdownOpen(false)} />
                       <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white border border-zinc-200 rounded-xl shadow-lg z-20 divide-y divide-zinc-100">
                         {filteredPurchaseVendors.length === 0 ? (
-                          <div className="p-3 text-xs text-zinc-400 text-center font-medium">
-                            No vendors found matching "{purchaseVendorSearch}"
+                          <div className="p-3 text-center space-y-2">
+                            <div className="text-xs text-zinc-400 italic">No matching vendors</div>
+                            <button
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setEditingVendor(null);
+                                setVendorForm({
+                                  name: toTitleCase(purchaseVendorSearch.trim()),
+                                  mobileNumber: '',
+                                  address: '',
+                                  gstNumber: '',
+                                });
+                                setVendorError('');
+                                setQuickAddVendorFromPurchase(true);
+                                setIsPurchaseVendorDropdownOpen(false);
+                                setIsVendorModalOpen(true);
+                              }}
+                              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[#0B2747] hover:bg-[#1BA8E6] rounded-xl transition-colors cursor-pointer"
+                            >
+                              <FiPlus className="h-3.5 w-3.5" />
+                              Add Vendor{purchaseVendorSearch.trim() ? ` "${toTitleCase(purchaseVendorSearch.trim())}"` : ''}
+                            </button>
                           </div>
                         ) : (
                           filteredPurchaseVendors.map((v) => (
@@ -4575,31 +4703,13 @@ function AdminDashboard() {
                                 setPurchaseVendorSearch(v.name);
                                 setIsPurchaseVendorDropdownOpen(false);
                               }}
-                              className="w-full text-left px-4 py-2 hover:bg-zinc-50 flex justify-between items-center text-xs font-semibold text-zinc-800"
+                              className="w-full text-left px-4 py-2 hover:bg-zinc-50 flex justify-between items-center text-xs font-semibold text-zinc-800 cursor-pointer"
                             >
                               <span>{v.name}</span>
-                              <span className="text-[10px] text-zinc-400">{v.mobileNumber}</span>
+                              <span className="text-[10px] text-zinc-400 font-mono">{v.mobileNumber}</span>
                             </button>
                           ))
                         )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setVendorForm({
-                              name: purchaseVendorSearch,
-                              mobileNumber: '',
-                              address: '',
-                              gstNumber: '',
-                            });
-                            setVendorError('');
-                            setEditingVendor(null);
-                            setIsVendorModalOpen(true);
-                            setIsPurchaseVendorDropdownOpen(false);
-                          }}
-                          className="w-full text-left px-4 py-2.5 bg-zinc-50 hover:bg-zinc-100 flex items-center text-xs font-bold text-zinc-900 border-t border-zinc-200 cursor-pointer"
-                        >
-                          <FiPlus className="mr-1.5 h-3.5 w-3.5 text-zinc-650" /> Add New Vendor
-                        </button>
                       </div>
                     </>
                   )}
@@ -4912,55 +5022,13 @@ function AdminDashboard() {
                           </div>
                         </div>
 
-                        {/* Extra Charges & GST */}
-                        <div className={purchaseDept === 'Expense' ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-2 gap-2.5'}>
-                          <div>
-                            <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-600 mb-1">
-                              Extra Charges (₹)
-                            </label>
-                            <input
-                              type="number"
-                              step="any"
-                              min="0"
-                              placeholder="e.g. 200"
-                              value={item.extraCharges ?? ''}
-                              onChange={(e) => {
-                                if (e.target.value !== '' && Number(e.target.value) < 0) return;
-                                updatePurchaseItem(item.id, { extraCharges: e.target.value });
-                              }}
-                              className="w-full px-3 py-1.5 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
-                            />
-                          </div>
-                          {purchaseDept !== 'Expense' && (
-                            <div>
-                              <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-600 mb-1">
-                                Extra GST
-                              </label>
-                              <select
-                                value={item.extraGstRate}
-                                onChange={(e) => updatePurchaseItem(item.id, { extraGstRate: Number(e.target.value) })}
-                                className="w-full px-3 py-1.5 border border-zinc-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 transition-colors font-bold text-zinc-800 bg-white cursor-pointer"
-                              >
-                                <option value={0}>0% GST</option>
-                                <option value={5}>5% GST</option>
-                                <option value={18}>18% GST</option>
-                              </select>
-                            </div>
-                          )}
-                        </div>
-
                         {/* Live Item Calculation Summary */}
                         {(() => {
                           const qty = Number(item.quantity) || 0;
                           const totalPaidInput = Number(item.totalAmount) || 0;
                           const discPercent = Number(item.discountPercent) || 0;
-                          const extraBase = Number(item.extraCharges) || 0;
-                          const extraGstRate = purchaseDept === 'Expense' ? 0 : (Number(item.extraGstRate) || 0);
-                          const extraGstAmount = extraBase * (extraGstRate / 100);
-                          const totalExtraWithGst = extraBase + extraGstAmount;
-                          const itemTotalWithExtra = totalPaidInput + totalExtraWithGst;
 
-                          if (totalPaidInput <= 0 && extraBase <= 0) return null;
+                          if (totalPaidInput <= 0) return null;
 
                           const gstRate = (purchaseDept === 'Expense' || selProd?.productFrom === 'Expense') ? 0 : ((selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18);
                           const effectiveUnitNum = (item.unitPrice !== undefined && item.unitPrice !== null && item.unitPrice !== '' && !isNaN(Number(item.unitPrice)))
@@ -4991,15 +5059,9 @@ function AdminDashboard() {
                                   <span className="font-mono font-bold">+ ₹{productGstAmount.toFixed(2)}</span>
                                 </div>
                               )}
-                              {extraBase > 0 && (
-                                <div className="flex justify-between text-amber-700">
-                                  <span>{purchaseDept === 'Expense' ? 'Extra Charges:' : 'Extra (inc. GST):'}</span>
-                                  <span className="font-mono font-bold">+ ₹{totalExtraWithGst.toFixed(2)}</span>
-                                </div>
-                              )}
                               <div className="flex justify-between text-indigo-950 font-bold pt-1 border-t border-indigo-200">
-                                <span>Item Subtotal Total:</span>
-                                <span className="font-mono text-indigo-700">₹{itemTotalWithExtra.toFixed(2)}</span>
+                                <span>Item Bill Subtotal:</span>
+                                <span className="font-mono text-indigo-700">₹{totalPaidInput.toFixed(2)}</span>
                               </div>
                             </div>
                           );
@@ -5018,26 +5080,73 @@ function AdminDashboard() {
                   </button>
                 </div>
 
+                {/* Bill-Level Shipping Charges (once per purchase bill, excluded from vendor Bill Amount) */}
+                <div className="bg-amber-50/40 border border-amber-200/80 rounded-2xl p-3.5 space-y-2">
+                  <div className={purchaseDept === 'Expense' ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-2 gap-2.5'}>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1">
+                        Shipping Charges (₹) <span className="text-zinc-400 font-normal lowercase">(per bill)</span>
+                      </label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        placeholder="e.g. 200"
+                        value={purchaseShippingCharges}
+                        onChange={(e) => {
+                          if (e.target.value !== '' && Number(e.target.value) < 0) return;
+                          setPurchaseShippingCharges(e.target.value);
+                        }}
+                        className="w-full px-3 py-1.5 border border-amber-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 transition-colors font-medium text-zinc-800 bg-white font-mono"
+                      />
+                    </div>
+                    {purchaseDept !== 'Expense' && (
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1">
+                          Shipping GST
+                        </label>
+                        <select
+                          value={purchaseShippingGstRate}
+                          onChange={(e) => setPurchaseShippingGstRate(Number(e.target.value))}
+                          className="w-full px-3 py-1.5 border border-amber-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 transition-colors font-bold text-zinc-800 bg-white cursor-pointer"
+                        >
+                          <option value={0}>0% GST</option>
+                          <option value={5}>5% GST</option>
+                          <option value={18}>18% GST</option>
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 {/* Grand Total Summary across all items */}
                 {(() => {
-                  const grandTotal = purchaseItems.reduce((acc, item) => {
-                    const baseAmt = Number(item.totalAmount) || 0;
-                    const extraBase = Number(item.extraCharges) || 0;
-                    const extraGstRate = purchaseDept === 'Expense' ? 0 : (Number(item.extraGstRate) || 0);
-                    const totalExtraWithGst = extraBase * (1 + extraGstRate / 100);
-                    return acc + baseAmt + totalExtraWithGst;
-                  }, 0);
+                  const billAmount = purchaseItems.reduce((acc, item) => acc + (Number(item.totalAmount) || 0), 0);
+                  const shippingBase = Number(purchaseShippingCharges) || 0;
+                  const shippingGstRate = purchaseDept === 'Expense' ? 0 : (Number(purchaseShippingGstRate) || 0);
+                  const totalShipping = shippingBase * (1 + shippingGstRate / 100);
+                  const grandTotal = billAmount + totalShipping;
 
                   if (grandTotal <= 0) return null;
 
                   return (
-                    <div className="bg-[#0B2747] text-white rounded-2xl p-4 shadow-sm space-y-1">
+                    <div className="bg-[#0B2747] text-white rounded-2xl p-4 shadow-sm space-y-1.5">
                       <div className="flex justify-between items-center text-xs font-medium text-zinc-400">
                         <span>Total Products Selected:</span>
                         <span className="font-bold text-white">{purchaseItems.length} Product{purchaseItems.length > 1 ? 's' : ''}</span>
                       </div>
-                      <div className="flex justify-between items-center text-sm font-bold">
-                        <span className="uppercase tracking-wider text-xs text-zinc-300">Grand Purchase Bill Total:</span>
+                      <div className="flex justify-between items-center text-xs font-medium text-zinc-300">
+                        <span>Bill Amount (Vendor Payable):</span>
+                        <span className="font-mono font-bold text-white">₹{billAmount.toFixed(2)}</span>
+                      </div>
+                      {totalShipping > 0 && (
+                        <div className="flex justify-between items-center text-xs font-medium text-amber-300">
+                          <span>Shipping Charges {purchaseDept !== 'Expense' && shippingGstRate > 0 ? `(inc. ${shippingGstRate}% GST)` : ''}:</span>
+                          <span className="font-mono font-bold">+ ₹{totalShipping.toFixed(2)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between items-center text-sm font-bold pt-1.5 border-t border-white/10">
+                        <span className="uppercase tracking-wider text-xs text-zinc-300">Total Amount:</span>
                         <span className="font-mono text-lg text-emerald-400">₹{Math.round(grandTotal).toFixed(2)}</span>
                       </div>
                     </div>
@@ -5056,6 +5165,8 @@ function AdminDashboard() {
                       });
                       setPurchaseVendorSearch('');
                       setPurchaseItems([createEmptyPurchaseItem()]);
+                      setPurchaseShippingCharges('');
+                      setPurchaseShippingGstRate(18);
                       setPurchaseError('');
                     }}
                     className="flex-1 py-2.5 border border-zinc-200 hover:bg-zinc-100 text-zinc-500 text-xs font-bold rounded-xl transition-colors cursor-pointer text-center bg-white"
@@ -5156,14 +5267,16 @@ function AdminDashboard() {
                         <th className="px-4 py-3">Product Specifications</th>
                         <th className="px-4 py-3">Vendor Supplier</th>
                         <th className="px-4 py-3 text-right">Quantity</th>
-                        <th className="px-4 py-3 text-right">Total Cost</th>
+                        <th className="px-4 py-3 text-right">Bill Amount</th>
+                        <th className="px-4 py-3 text-right">Shipping Charges</th>
+                        <th className="px-4 py-3 text-right">Total Amount</th>
                         <th className="px-4 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                       {filteredPurchasesTable.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="px-6 py-12 text-center text-zinc-500 font-semibold text-xs">
+                          <td colSpan={8} className="px-6 py-12 text-center text-zinc-500 font-semibold text-xs">
                             {purchaseSearchQuery ? `No purchase records found matching "${purchaseSearchQuery}"` : 'No purchases recorded yet.'}
                           </td>
                         </tr>
@@ -5211,6 +5324,12 @@ function AdminDashboard() {
                                 <td className="px-4 py-3 text-right font-mono font-bold text-amber-700 text-xs align-top">
                                   <div>- ₹{Math.round(row.totalAmount).toFixed(2)}</div>
                                   <div className="text-[10px] text-amber-600 font-medium">(Credit Note)</div>
+                                </td>
+                                <td className="px-4 py-3 text-right font-mono text-zinc-400 text-xs align-top">
+                                  -
+                                </td>
+                                <td className="px-4 py-3 text-right font-mono font-bold text-amber-700 text-xs align-top">
+                                  - ₹{Math.round(row.totalAmount).toFixed(2)}
                                 </td>
                                 <td className="px-4 py-3 text-right align-top">
                                   <button
@@ -5271,32 +5390,45 @@ function AdminDashboard() {
                                   </div>
                                 )}
                               </td>
-                              <td className="px-4 py-3 text-right font-mono font-bold text-zinc-900 text-xs align-top">
-                                <div>₹{Math.round(group.totalAmount).toFixed(2)}</div>
-                                {group.items.some((i: any) => Boolean(i.discountPercent && i.discountPercent > 0)) && (
-                                  <div className="text-[10px] text-emerald-600 font-medium">(Discount applied)</div>
-                                )}
-                                {group.items.some((i: any) => Boolean(i.extraCharges && i.extraCharges > 0)) && (
-                                  <div className="text-[10px] text-amber-600 font-medium">(Inc. extra charges)</div>
-                                )}
-                              </td>
-                              <td className="px-4 py-3 text-right align-top">
-                                <button
-                                  type="button"
-                                  onClick={() => handleEditPurchaseGroup(group)}
-                                  className="text-[#1BA8E6] hover:text-indigo-800 p-1 border border-zinc-200 hover:border-indigo-200 rounded-lg transition-colors cursor-pointer bg-white mr-1.5"
-                                  title="Edit purchase record"
-                                >
-                                  <FiEdit className="h-3.5 w-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeletePurchaseGroup(group)}
-                                  className="text-rose-600 hover:text-rose-800 p-1 border border-zinc-200 hover:border-rose-200 rounded-lg transition-colors cursor-pointer bg-white"
-                                  title="Delete purchase record"
-                                >
-                                  <FiTrash2 className="h-3.5 w-3.5" />
-                                </button>
+                              {(() => {
+                                const groupShipping = group.items.reduce((sum: number, i: any) => sum + (i.extraCharges || 0), 0);
+                                const groupBillAmount = Math.max(0, group.totalAmount - groupShipping);
+                                return (
+                                  <>
+                                    <td className="px-4 py-3 text-right font-mono font-bold text-zinc-900 text-xs align-top">
+                                      <div>₹{Math.round(groupBillAmount).toFixed(2)}</div>
+                                      {group.items.some((i: any) => Boolean(i.discountPercent && i.discountPercent > 0)) && (
+                                        <div className="text-[10px] text-emerald-600 font-medium">(Discount applied)</div>
+                                      )}
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono font-bold text-amber-700 text-xs align-top">
+                                      {groupShipping > 0 ? `₹${Math.round(groupShipping).toFixed(2)}` : <span className="text-zinc-400 font-normal">-</span>}
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono font-bold text-zinc-900 text-xs align-top">
+                                      ₹{Math.round(group.totalAmount).toFixed(2)}
+                                    </td>
+                                  </>
+                                );
+                              })()}
+                              <td className="px-4 py-3 text-right align-top whitespace-nowrap">
+                                <div className="inline-flex items-center justify-end gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleEditPurchaseGroup(group)}
+                                    className="text-[#1BA8E6] hover:text-indigo-800 p-1 border border-zinc-200 hover:border-indigo-200 rounded-lg transition-colors cursor-pointer bg-white"
+                                    title="Edit purchase record"
+                                  >
+                                    <FiEdit className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeletePurchaseGroup(group)}
+                                    className="text-rose-600 hover:text-rose-800 p-1 border border-zinc-200 hover:border-rose-200 rounded-lg transition-colors cursor-pointer bg-white"
+                                    title="Delete purchase record"
+                                  >
+                                    <FiTrash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           );
@@ -5515,7 +5647,7 @@ function AdminDashboard() {
               <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
                 <div className="p-6 border-b border-zinc-100 flex flex-wrap justify-between items-center gap-4 bg-zinc-50/20">
                   <div>
-                    <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Purchases & Returns History</h3>
+                    <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Purchases & Returns Bills History</h3>
                     <p className="text-xs text-zinc-400 mt-1">All purchase orders and credit notes recorded for {selectedVendorForDetail.name}</p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -5572,6 +5704,8 @@ function AdminDashboard() {
                         <th className="px-4 py-3">Date</th>
                         <th className="px-4 py-3">Type</th>
                         <th className="px-4 py-3">Products & Specifications</th>
+                        <th className="px-4 py-3 text-right">Bill Amount</th>
+                        <th className="px-4 py-3 text-right">Shipping Charges</th>
                         <th className="px-4 py-3 text-right">Total Amount</th>
                         <th className="px-4 py-3 text-right">Actions</th>
                       </tr>
@@ -5627,7 +5761,7 @@ function AdminDashboard() {
                         if (filteredList.length === 0) {
                           return (
                             <tr>
-                              <td colSpan={5} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                              <td colSpan={7} className="px-6 py-12 text-center text-zinc-500 font-semibold">
                                 No purchases or credit notes found for this vendor.
                               </td>
                             </tr>
@@ -5673,6 +5807,12 @@ function AdminDashboard() {
                                   <div>- ₹ {Math.round(row.totalAmount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                                   <div className="text-[10px] text-amber-600 font-medium">(Credit Note)</div>
                                 </td>
+                                <td className="px-4 py-3 text-right font-mono text-zinc-400 text-xs align-top">
+                                  -
+                                </td>
+                                <td className="px-4 py-3 text-right font-black text-amber-700 font-mono text-xs align-top">
+                                  - ₹ {Math.round(row.totalAmount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </td>
                                 <td className="px-4 py-3 text-right align-top">
                                   <button
                                     onClick={() => handleDeletePurchaseReturn(row.returnId, row.creditNoteNumber)}
@@ -5707,9 +5847,23 @@ function AdminDashboard() {
                                   ))}
                                 </div>
                               </td>
-                              <td className="px-4 py-3 text-right font-black text-zinc-900 font-mono text-xs align-top">
-                                ₹ {Math.round(gp.totalAmount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                              </td>
+                              {(() => {
+                                const gpShipping = (gp.items || []).reduce((sum: number, i: any) => sum + (i.extraCharges || 0), 0);
+                                const gpBillAmount = Math.max(0, gp.totalAmount - gpShipping);
+                                return (
+                                  <>
+                                    <td className="px-4 py-3 text-right font-black text-zinc-900 font-mono text-xs align-top">
+                                      ₹ {Math.round(gpBillAmount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-bold text-amber-700 font-mono text-xs align-top">
+                                      {gpShipping > 0 ? `₹ ${Math.round(gpShipping).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : <span className="text-zinc-400 font-normal">-</span>}
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-black text-zinc-900 font-mono text-xs align-top">
+                                      ₹ {Math.round(gp.totalAmount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    </td>
+                                  </>
+                                );
+                              })()}
                               <td className="px-4 py-3 text-right align-top">
                                 <div className="flex items-center justify-end space-x-2">
                                   <button
@@ -6287,12 +6441,9 @@ function AdminDashboard() {
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     Measuring Unit
                   </label>
-                  <input
-                    type="text"
+                  <UnitSelectDropdown
                     value={productForm.unit}
-                    onChange={(e) => setProductForm({ ...productForm, unit: toTitleCase(e.target.value) })}
-                    placeholder="e.g. mtr"
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
+                    onChange={(val) => setProductForm({ ...productForm, unit: val })}
                     required
                   />
                 </div>
@@ -7064,7 +7215,7 @@ function AdminDashboard() {
                               
                               <div className="flex flex-wrap items-center gap-4">
                                 <div className="flex items-center space-x-2">
-                                  <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Extra Charges (₹):</span>
+                                  <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Shipping Charges (₹):</span>
                                   <input
                                     type="number"
                                     step="any"
@@ -7078,7 +7229,7 @@ function AdminDashboard() {
 
                                 {billingDept !== 'Expense' && (
                                   <div className="flex items-center space-x-2">
-                                    <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Extra GST:</span>
+                                    <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Shipping GST:</span>
                                     <select
                                       value={billExtraGstRate}
                                       onChange={(e) => setBillExtraGstRate(Number(e.target.value))}
@@ -7108,17 +7259,17 @@ function AdminDashboard() {
                     <span className="font-bold text-zinc-800 font-mono">₹{totals.sub.toFixed(2)}</span>
                   </div>
                   <div>
-                    <span>Extra Charges: </span>
+                    <span>Shipping Charges: </span>
                     <span className="font-bold text-zinc-800 font-mono">₹{totals.extraBase.toFixed(2)}</span>
                   </div>
                   {totals.extraGstAmount > 0 && (
                     <div>
-                      <span>Extra GST ({totals.extraGstRate}%): </span>
+                      <span>Shipping GST ({totals.extraGstRate}%): </span>
                       <span className="font-bold text-amber-600 font-mono">+₹{totals.extraGstAmount.toFixed(2)}</span>
                     </div>
                   )}
                   <div>
-                    <span>Total Extra: </span>
+                    <span>Total Shipping: </span>
                     <span className="font-bold text-indigo-700 font-mono">₹{totals.extra.toFixed(2)}</span>
                   </div>
                 </div>
@@ -7370,7 +7521,7 @@ function AdminDashboard() {
 
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Extra Charges (₹)
+                    Shipping Charges (₹)
                   </label>
                   <input
                     type="number"
@@ -8004,52 +8155,13 @@ function AdminDashboard() {
                         </div>
                       </div>
 
-                      {/* Extra Charges (₹) & Extra GST */}
-                      <div className={purchaseDept === 'Expense' ? 'grid grid-cols-1 gap-3 mt-3' : 'grid grid-cols-2 gap-3 mt-3'}>
-                        <div>
-                          <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1">
-                            Extra Charges (₹) <span className="text-zinc-400 font-normal lowercase">(freight/packing)</span>
-                          </label>
-                          <input
-                            type="number"
-                            step="any"
-                            value={item.extraCharges ?? ''}
-                            onChange={(e) => updatePurchaseItem(item.id, { extraCharges: e.target.value })}
-                            placeholder="0"
-                            className="w-full px-3 py-2 border border-amber-200 rounded-xl text-xs font-bold text-zinc-900 bg-amber-50/20 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-colors"
-                          />
-                        </div>
-
-                        {purchaseDept !== 'Expense' && (
-                          <div>
-                            <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1">
-                              Extra GST
-                            </label>
-                            <select
-                              value={item.extraGstRate}
-                              onChange={(e) => updatePurchaseItem(item.id, { extraGstRate: Number(e.target.value) })}
-                              className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-xs font-bold text-zinc-800 bg-white cursor-pointer"
-                            >
-                              <option value={0}>0% GST</option>
-                              <option value={5}>5% GST</option>
-                              <option value={18}>18% GST</option>
-                            </select>
-                          </div>
-                        )}
-                      </div>
-
                       {/* Live Item Calculation Summary */}
                       {(() => {
                         const qty = Number(item.quantity) || 0;
                         const totalPaidInput = Number(item.totalAmount) || 0;
                         const discPercent = Number(item.discountPercent) || 0;
-                        const extraBase = Number(item.extraCharges) || 0;
-                        const extraGstRate = purchaseDept === 'Expense' ? 0 : (Number(item.extraGstRate) || 0);
-                        const extraGstAmount = extraBase * (extraGstRate / 100);
-                        const totalExtraWithGst = extraBase + extraGstAmount;
-                        const itemTotalWithExtra = totalPaidInput + totalExtraWithGst;
 
-                        if (totalPaidInput <= 0 && extraBase <= 0) return null;
+                        if (totalPaidInput <= 0) return null;
 
                         const gstRate = (purchaseDept === 'Expense' || selProd?.productFrom === 'Expense') ? 0 : ((selProd && selProd.gstRate !== undefined) ? Number(selProd.gstRate) : 18);
                         const effectiveUnitNum = (item.unitPrice !== undefined && item.unitPrice !== null && item.unitPrice !== '' && !isNaN(Number(item.unitPrice)))
@@ -8080,15 +8192,9 @@ function AdminDashboard() {
                                 <span className="font-mono font-bold">+ ₹{productGstAmount.toFixed(2)}</span>
                               </div>
                             )}
-                            {extraBase > 0 && (
-                              <div className="flex justify-between text-amber-700">
-                                <span>{purchaseDept === 'Expense' ? 'Extra Charges:' : 'Extra (inc. GST):'}</span>
-                                <span className="font-mono font-bold">+ ₹{totalExtraWithGst.toFixed(2)}</span>
-                              </div>
-                            )}
                             <div className="flex justify-between text-indigo-950 font-bold pt-1 border-t border-indigo-200">
-                              <span>Item Subtotal Total:</span>
-                              <span className="font-mono text-indigo-700">₹{itemTotalWithExtra.toFixed(2)}</span>
+                              <span>Item Bill Subtotal:</span>
+                              <span className="font-mono text-indigo-700">₹{totalPaidInput.toFixed(2)}</span>
                             </div>
                           </div>
                         );
@@ -8098,20 +8204,64 @@ function AdminDashboard() {
                 })}
               </div>
 
+              {/* Bill-Level Shipping Charges (once per purchase bill) */}
+              <div className="bg-amber-50/40 border border-amber-200/80 rounded-2xl p-4 space-y-2 mt-4">
+                <div className={purchaseDept === 'Expense' ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-2 gap-3'}>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1">
+                      Shipping Charges (₹) <span className="text-zinc-400 font-normal lowercase">(per bill)</span>
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      value={purchaseShippingCharges}
+                      onChange={(e) => {
+                        if (e.target.value !== '' && Number(e.target.value) < 0) return;
+                        setPurchaseShippingCharges(e.target.value);
+                      }}
+                      placeholder="0"
+                      className="w-full px-3 py-2 border border-amber-200 rounded-xl text-xs font-bold text-zinc-900 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-colors"
+                    />
+                  </div>
+                  {purchaseDept !== 'Expense' && (
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1">
+                        Shipping GST
+                      </label>
+                      <select
+                        value={purchaseShippingGstRate}
+                        onChange={(e) => setPurchaseShippingGstRate(Number(e.target.value))}
+                        className="w-full px-3 py-2 border border-amber-200 rounded-xl text-xs font-bold text-zinc-800 bg-white cursor-pointer"
+                      >
+                        <option value={0}>0% GST</option>
+                        <option value={5}>5% GST</option>
+                        <option value={18}>18% GST</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {/* Total Order Summary */}
               <div className="pt-4 border-t border-zinc-100 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Total Purchase Order Value</span>
-                  <span className="text-xl font-black text-zinc-900 font-mono">
-                    ₹ {Math.round(purchaseItems.reduce((acc, curr) => {
-                      const baseAmt = Number(curr.totalAmount) || 0;
-                      const extraBase = Number(curr.extraCharges) || 0;
-                      const extraGstRate = purchaseDept === 'Expense' ? 0 : (Number(curr.extraGstRate) || 0);
-                      const totalExtraWithGst = extraBase * (1 + extraGstRate / 100);
-                      return acc + baseAmt + totalExtraWithGst;
-                    }, 0)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </span>
-                </div>
+                {(() => {
+                  const billAmt = purchaseItems.reduce((acc, curr) => acc + (Number(curr.totalAmount) || 0), 0);
+                  const shipBase = Number(purchaseShippingCharges) || 0;
+                  const shipGst = purchaseDept === 'Expense' ? 0 : (Number(purchaseShippingGstRate) || 0);
+                  const shipTotal = shipBase * (1 + shipGst / 100);
+                  const totalAmt = billAmt + shipTotal;
+                  return (
+                    <div className="space-y-0.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">
+                        Bill: ₹{billAmt.toFixed(2)} {shipTotal > 0 ? `+ Shipping: ₹${shipTotal.toFixed(2)}` : ''}
+                      </span>
+                      <span className="text-xl font-black text-zinc-900 font-mono">
+                        ₹ {Math.round(totalAmt).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                  );
+                })()}
                 <div className="flex space-x-3">
                   <button
                     type="button"

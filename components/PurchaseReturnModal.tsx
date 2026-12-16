@@ -650,7 +650,7 @@ export default function PurchaseReturnModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">
-                Extra Charges / Deductions (₹)
+                Shipping Charges / Deductions (₹)
               </label>
               <input
                 type="number"
@@ -664,7 +664,7 @@ export default function PurchaseReturnModal({
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">
-                Extra Charges GST Rate (%)
+                Shipping Charges GST Rate (%)
               </label>
               <select
                 value={billExtraGstRate}
@@ -688,7 +688,7 @@ export default function PurchaseReturnModal({
             </div>
             {totals.extra > 0 && (
               <div className="flex justify-between items-center text-xs text-amber-200/80">
-                <span>Extra Charges (+ {totals.extraGstRate}% GST):</span>
+                <span>Shipping Charges (+ {totals.extraGstRate}% GST):</span>
                 <span className="font-mono font-semibold">+ ₹{totals.extra.toFixed(2)}</span>
               </div>
             )}

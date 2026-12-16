@@ -9,9 +9,10 @@ export default function QueryProvider({ children }: { children: React.ReactNode 
       new QueryClient({
         defaultOptions: {
           queries: {
-            refetchOnWindowFocus: false,
+            refetchOnWindowFocus: true,
+            refetchOnMount: 'always',
             retry: 1,
-            staleTime: 5000,
+            staleTime: 0,
           },
         },
       })

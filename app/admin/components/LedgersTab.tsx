@@ -68,8 +68,8 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
       const res = await axios.get(url);
       return res.data;
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   // Create Ledger Mutation

@@ -584,7 +584,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
             </div>
             ${extraChargesVal > 0 ? `
             <div class="total-line" style="color: #d97706;">
-              <span>Extra Charges:</span>
+              <span>Shipping Charges:</span>
               <span>+ ₹${Math.round(extraChargesVal)}</span>
             </div>
             ` : ''}
@@ -1065,7 +1065,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                 <span className="font-mono font-bold text-rose-600">- ₹{totalDiscount.toFixed(2)}</span>
               </div>
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 block mb-0.5">Extra Charges (₹)</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 block mb-0.5">Shipping Charges (₹)</span>
                 <input
                   type="number"
                   min="0"

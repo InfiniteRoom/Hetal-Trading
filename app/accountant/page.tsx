@@ -9,6 +9,7 @@ import LedgerReportModal from './components/LedgerReportModal';
 import SalesReturnModal from '@/components/SalesReturnModal';
 import { useAppDialog } from '@/components/AppDialogProvider';
 import LedgersTab from '@/app/admin/components/LedgersTab';
+import UnitSelectDropdown from '@/components/UnitSelectDropdown';
 import { usePathname, useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { formatCurrency, formatAmount, toTitleCase, sanitizeIndianPincode, isValidIndianPincode, sanitizeIndianPhone, isValidIndianPhone, INDIAN_STATES, isValidPincodeForState, sanitizeGstNumber, isValidGstNumber } from '@/lib/formatters';
@@ -323,8 +324,8 @@ interface GroupedSale {
       const res = await axios.get('/api/products');
       return res.data;
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   // Fetch Clients
@@ -334,8 +335,8 @@ interface GroupedSale {
       const res = await axios.get('/api/clients');
       return res.data;
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   // Fetch Sales (Recent History)
@@ -345,8 +346,8 @@ interface GroupedSale {
       const res = await axios.get('/api/sales');
       return res.data;
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   // Fetch client specific ledgers
@@ -358,8 +359,8 @@ interface GroupedSale {
       return res.data;
     },
     enabled: !!selectedClientForBills,
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   // Fetch Sales Returns
@@ -369,8 +370,8 @@ interface GroupedSale {
       const res = await axios.get('/api/sales/returns');
       return res.data;
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const deleteSalesReturnMutation = useMutation({
@@ -1080,7 +1081,7 @@ interface GroupedSale {
         'Quantity': s.quantity,
         'Unit': s.product.unit,
         'Amount (₹)': s.amount,
-        'Extra Charges (₹)': s.extraCharges,
+        'Shipping Charges (₹)': s.extraCharges,
         'Total Invoice (₹)': s.amount + s.extraCharges,
         'Days Outstanding': days,
         'Allowed Term (Days)': s.client.maxDueDays,
@@ -1111,7 +1112,7 @@ interface GroupedSale {
       `*Product:* ${sale.product.name} (${sale.product.productFrom})\n` +
       `*Quantity:* ${sale.quantity} ${sale.product.unit}(s)\n` +
       `*Subtotal:* ₹${sale.amount.toFixed(2)}\n` +
-      `*Extra Charges:* ₹${sale.extraCharges.toFixed(2)}\n` +
+      `*Shipping Charges:* ₹${sale.extraCharges.toFixed(2)}\n` +
       `*Grand Total:* ₹${(sale.amount + sale.extraCharges).toFixed(2)}\n` +
       `*Payment Status:* ${statusText}\n` +
       `--------------------------------\n` +
@@ -1204,7 +1205,7 @@ interface GroupedSale {
 
     // --- DEBITS SECTION ---
     aoa.push(['DEBITS (INVOICES)']);
-    aoa.push(['Date', 'Bill Number', 'Product', 'Quantity (meter)', 'Base Amount (₹)', 'Extra Charges (₹)', 'Total Debit (₹)', 'Received (₹)', 'Outstanding (₹)', 'Days Elapsed', 'Status']);
+    aoa.push(['Date', 'Bill Number', 'Product', 'Quantity (meter)', 'Base Amount (₹)', 'Shipping Charges (₹)', 'Total Debit (₹)', 'Received (₹)', 'Outstanding (₹)', 'Days Elapsed', 'Status']);
     
     if (clientSales.length > 0) {
       clientSales.forEach((s: any) => {
@@ -1967,7 +1968,7 @@ interface GroupedSale {
                       <th className="px-3 py-2 text-right">Raw Total</th>
                       <th className="px-3 py-2 text-right">Discount</th>
                       <th className="px-3 py-2 text-right">Discounted Total</th>
-                      <th className="px-3 py-2 text-right">Extra Charges</th>
+                      <th className="px-3 py-2 text-right">Shipping Charges</th>
                       <th className="px-3 py-2 text-right">Total Price</th>
                       <th className="px-3 py-2 text-center">Status</th>
                       <th className="px-3 py-2 text-right">Actions</th>
@@ -2516,7 +2517,7 @@ interface GroupedSale {
                                   
                                   <div className="flex flex-wrap items-center gap-4">
                                     <div className="flex items-center space-x-2">
-                                      <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Extra Charges (₹):</span>
+                                      <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Shipping Charges (₹):</span>
                                       <input
                                         type="number"
                                         step="any"
@@ -2530,7 +2531,7 @@ interface GroupedSale {
 
                                     {billingDept !== 'Expense' && (
                                       <div className="flex items-center space-x-2">
-                                        <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Extra GST:</span>
+                                        <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Shipping GST:</span>
                                         <select
                                           value={billExtraGstRate}
                                           onChange={(e) => setBillExtraGstRate(Number(e.target.value))}
@@ -2560,7 +2561,7 @@ interface GroupedSale {
                         <span className="font-bold text-zinc-800 font-mono">₹{totals.sub.toFixed(2)}</span>
                       </div>
                       <div>
-                        <span>Extra: </span>
+                        <span>Shipping: </span>
                         <span className="font-bold text-zinc-800 font-mono">₹{totals.extra.toFixed(2)}</span>
                       </div>
                     </div>
@@ -3063,7 +3064,7 @@ interface GroupedSale {
                           <th className="px-3 py-2 text-right font-semibold">Raw Total</th>
                           <th className="px-3 py-2 text-right font-semibold">Discount</th>
                           <th className="px-3 py-2 text-right font-semibold">Discounted Total</th>
-                          <th className="px-3 py-2 text-right font-semibold">Extra Charges</th>
+                          <th className="px-3 py-2 text-right font-semibold">Shipping Charges</th>
                           <th className="px-3 py-2 text-right font-semibold">Total Price</th>
                           <th className="px-3 py-2 text-right font-semibold">Received</th>
                           <th className="px-3 py-2 text-right font-semibold">Due</th>
@@ -3622,12 +3623,9 @@ interface GroupedSale {
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     Measuring Unit
                   </label>
-                  <input
-                    type="text"
+                  <UnitSelectDropdown
                     value={productForm.unit}
-                    onChange={(e) => setProductForm({ ...productForm, unit: toTitleCase(e.target.value) })}
-                    placeholder="e.g. mtr"
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800"
+                    onChange={(val) => setProductForm({ ...productForm, unit: val })}
                     required
                   />
                 </div>
@@ -4116,7 +4114,7 @@ interface GroupedSale {
 
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Extra Charges (₹)
+                    Shipping Charges (₹)
                   </label>
                   <input
                     type="number"
