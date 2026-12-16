@@ -17,7 +17,8 @@ import {
   FiTruck,
   FiShoppingCart,
   FiClipboard,
-  FiCreditCard
+  FiCreditCard,
+  FiTag
 } from 'react-icons/fi';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -264,6 +265,18 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
                           >
                             <FiUser className="mr-2.5 h-4 w-4 text-zinc-500" />
                             Manage Users
+                          </Link>
+                          <Link
+                            href="/admin/categories"
+                            onClick={() => setIsProfileOpen(false)}
+                            className={`flex w-full items-center px-3 py-2 text-sm font-semibold rounded-xl transition-colors duration-150 mb-1 ${
+                              isTabActive('categories')
+                                ? 'bg-zinc-100 text-zinc-900'
+                                : 'text-zinc-700 hover:bg-zinc-50'
+                            }`}
+                          >
+                            <FiTag className="mr-2.5 h-4 w-4 text-zinc-500" />
+                            Product Categories
                           </Link>
                           <button
                             type="button"

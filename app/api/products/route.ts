@@ -19,6 +19,19 @@ export async function GET(req: NextRequest) {
       ],
     });
 
+    if (products.length > 0 && (products[0] as any).serialNumber === undefined) {
+      const serialRows = await prisma.$queryRawUnsafe<{ id: number; serial_number: string | null }[]>(
+        `SELECT id, "serial_number" FROM "Product"`
+      );
+      const serialMap = new Map(serialRows.map((r) => [r.id, r.serial_number]));
+      return NextResponse.json(
+        products.map((p) => ({
+          ...p,
+          serialNumber: serialMap.get(p.id) ?? null,
+        }))
+      );
+    }
+
     return NextResponse.json(products);
   } catch (error: any) {
     console.error('Fetch products error:', error);
@@ -59,6 +72,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Auto-generate next sequential serial number (PR-00001, PR-00002, ...)
+    const existingSerialRows = await prisma.$queryRawUnsafe<{ serial_number: string }[]>(
+      `SELECT "serial_number" FROM "Product" WHERE "serial_number" LIKE 'PR-%'`
+    );
+    let maxSerialNum = 0;
+    for (const row of existingSerialRows) {
+      const match = /^PR-(\d+)$/i.exec(row.serial_number || '');
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxSerialNum) maxSerialNum = num;
+      }
+    }
+    const nextSerialNumber = `PR-${String(maxSerialNum + 1).padStart(5, '0')}`;
+
     const product = await prisma.product.create({
       data: {
         name,
@@ -72,16 +99,22 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    await prisma.$executeRawUnsafe(
+      `UPDATE "Product" SET "serial_number" = $1 WHERE id = $2`,
+      nextSerialNumber,
+      product.id
+    );
+
     // Create Audit Log
     await prisma.auditLog.create({
       data: {
         userId: currentUser.id,
         action: 'CREATE_PRODUCT_SUCCESS',
-        meta: { productId: product.id, name, hsnCode },
+        meta: { productId: product.id, serialNumber: nextSerialNumber, name, hsnCode },
       },
     });
 
-    return NextResponse.json(product, { status: 201 });
+    return NextResponse.json({ ...product, serialNumber: nextSerialNumber }, { status: 201 });
   } catch (error: any) {
     console.error('Create product error:', error);
     return NextResponse.json({ error: 'Failed to create product' }, { status: 500 });

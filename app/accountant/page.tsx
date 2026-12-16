@@ -43,6 +43,7 @@ import {
 
 interface Product {
   id: number;
+  serialNumber?: string | null;
   name: string;
   hsnCode: string;
   purchasePrice: number;
@@ -3339,6 +3340,7 @@ interface GroupedSale {
               <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                 <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                   <tr>
+                    <th className="px-3 py-2">Serial No.</th>
                     <th className="px-3 py-2">HSN Code</th>
                     <th className="px-3 py-2">Product Name</th>
                     <th className="px-3 py-2 text-right font-semibold">Purchase Price</th>
@@ -3351,6 +3353,7 @@ interface GroupedSale {
                 <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                   {products?.map((prod) => (
                     <tr key={prod.id} className="hover:bg-zinc-50/10 transition-colors">
+                      <td className="px-3 py-2 font-mono font-bold text-[#0B2747] text-xs whitespace-nowrap">{prod.serialNumber || '-'}</td>
                       <td className="px-3 py-2 font-mono font-bold text-zinc-500 text-xs">{prod.hsnCode}</td>
                       <td className="px-3 py-2 font-bold text-zinc-900">{prod.name}</td>
                       <td className="px-3 py-2 text-right font-semibold text-zinc-800 font-mono">

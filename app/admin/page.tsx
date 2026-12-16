@@ -11,6 +11,7 @@ import PurchaseReturnModal from '@/components/PurchaseReturnModal';
 import { useAppDialog } from '@/components/AppDialogProvider';
 import LedgersTab from './components/LedgersTab';
 import QuotationTab from './components/QuotationTab';
+import ProductCategoriesTab from './components/ProductCategoriesTab';
 import { usePathname } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { formatCurrency, formatAmount, toTitleCase, sanitizeIndianPincode, isValidIndianPincode } from '@/lib/formatters';
@@ -71,6 +72,7 @@ interface ClientData {
 
 interface Product {
   id: number;
+  serialNumber?: string | null;
   hsnCode: string;
   name: string;
   purchasePrice: number;
@@ -2625,6 +2627,8 @@ function AdminDashboard() {
         return 'Customer accounts directory';
       case 'products':
         return 'Product Specs Catalog';
+      case 'categories':
+        return 'Product Categories';
       case 'users':
         return 'User operator credentials';
       default:
@@ -4207,6 +4211,7 @@ function AdminDashboard() {
                 <table className="min-w-full divide-y divide-zinc-100 text-left text-sm">
                   <thead className="bg-zinc-50/40 text-zinc-600 font-bold uppercase tracking-wider text-[10px] border-b border-zinc-100">
                     <tr>
+                      <th className="px-3 py-2">Serial No.</th>
                       <th className="px-3 py-2">HSN Code</th>
                       <th className="px-3 py-2">Product Name</th>
                       <th className="px-3 py-2 text-right">Purchase Price</th>
@@ -4221,7 +4226,8 @@ function AdminDashboard() {
                       const filtered = products.filter((p) => {
                         const matchesDept = productDeptTab === 'ALL' || p.productFrom === productDeptTab;
                         const matchesSearch = p.name.toLowerCase().includes(productSearchQuery.toLowerCase()) ||
-                          p.hsnCode.toLowerCase().includes(productSearchQuery.toLowerCase());
+                          p.hsnCode.toLowerCase().includes(productSearchQuery.toLowerCase()) ||
+                          (p.serialNumber || '').toLowerCase().includes(productSearchQuery.toLowerCase());
                         return matchesDept && matchesSearch;
                       }).sort((a, b) => {
                         const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
@@ -4232,7 +4238,7 @@ function AdminDashboard() {
                       if (filtered.length === 0) {
                         return (
                           <tr>
-                            <td colSpan={7} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                            <td colSpan={8} className="px-6 py-12 text-center text-zinc-500 font-semibold">
                               No products matching search layout.
                             </td>
                           </tr>
@@ -4241,6 +4247,7 @@ function AdminDashboard() {
 
                       return filtered.map((prod) => (
                         <tr key={prod.id} className="hover:bg-zinc-50/10 transition-colors">
+                          <td className="px-3 py-2 font-mono font-bold text-[#0B2747] text-xs whitespace-nowrap">{prod.serialNumber || '-'}</td>
                           <td className="px-3 py-2 font-mono font-bold text-zinc-900 text-xs">#{prod.hsnCode}</td>
                           <td className="px-3 py-2 font-bold text-zinc-900">{prod.name}</td>
                           <td className="px-3 py-2 text-right font-mono text-zinc-800 text-xs">₹{prod.purchasePrice.toFixed(2)}</td>
@@ -4423,6 +4430,10 @@ function AdminDashboard() {
 
       {activeTab === 'ledgers' && (
         <LedgersTab clients={clients || []} />
+      )}
+
+      {activeTab === 'categories' && (
+        <ProductCategoriesTab />
       )}
 
       {/* ====================================================
