@@ -97,6 +97,7 @@ interface VendorData {
   name: string;
   mobileNumber: string;
   address: string;
+  gstNumber?: string | null;
   createdAt?: string;
 }
 
@@ -409,6 +410,7 @@ function AdminDashboard() {
     name: '',
     mobileNumber: '',
     address: '',
+    gstNumber: '',
   });
   const [vendorError, setVendorError] = useState('');
   const [isVendorModalOpen, setIsVendorModalOpen] = useState(false);
@@ -998,7 +1000,7 @@ function AdminDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vendors'] });
       setIsVendorModalOpen(false);
-      setVendorForm({ name: '', mobileNumber: '', address: '' });
+      setVendorForm({ name: '', mobileNumber: '', address: '', gstNumber: '' });
       setVendorError('');
     },
     onError: (err: any) => {
@@ -1015,7 +1017,7 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['vendors'] });
       setIsVendorModalOpen(false);
       setEditingVendor(null);
-      setVendorForm({ name: '', mobileNumber: '', address: '' });
+      setVendorForm({ name: '', mobileNumber: '', address: '', gstNumber: '' });
       setVendorError('');
     },
     onError: (err: any) => {
@@ -4517,6 +4519,7 @@ function AdminDashboard() {
                               name: purchaseVendorSearch,
                               mobileNumber: '',
                               address: '',
+                              gstNumber: '',
                             });
                             setVendorError('');
                             setEditingVendor(null);
@@ -5313,6 +5316,7 @@ function AdminDashboard() {
                         name: selectedVendorForDetail.name,
                         mobileNumber: selectedVendorForDetail.mobileNumber,
                         address: selectedVendorForDetail.address,
+                        gstNumber: selectedVendorForDetail.gstNumber || '',
                       });
                       setVendorError('');
                       setIsVendorModalOpen(true);
@@ -5344,6 +5348,11 @@ function AdminDashboard() {
                       <span className="flex items-center text-zinc-600">
                         <FiMapPin className="mr-1.5 h-3.5 w-3.5 text-indigo-500" /> {selectedVendorForDetail.address}
                       </span>
+                      {selectedVendorForDetail.gstNumber && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200 font-mono text-[11px] font-bold">
+                          GSTIN: {selectedVendorForDetail.gstNumber}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -5777,7 +5786,7 @@ function AdminDashboard() {
                   <button
                     onClick={() => {
                       setEditingVendor(null);
-                      setVendorForm({ name: '', mobileNumber: '', address: '' });
+                      setVendorForm({ name: '', mobileNumber: '', address: '', gstNumber: '' });
                       setVendorError('');
                       setIsVendorModalOpen(true);
                     }}
@@ -5838,6 +5847,11 @@ function AdminDashboard() {
                                     <FiEye className="ml-1.5 h-3.5 w-3.5 opacity-0 group-hover:opacity-100 text-indigo-500 transition-opacity" />
                                   </div>
                                   <div className="text-[11px] font-medium text-zinc-400 truncate max-w-xs">{vendor.address}</div>
+                                  {vendor.gstNumber && (
+                                    <div className="text-[10px] font-mono font-semibold text-indigo-700 mt-0.5">
+                                      GSTIN: {vendor.gstNumber}
+                                    </div>
+                                  )}
                                 </button>
                               </td>
                               <td className="px-4 py-3 text-zinc-600 font-medium text-xs font-mono">{vendor.mobileNumber}</td>
@@ -5891,6 +5905,7 @@ function AdminDashboard() {
                                         name: vendor.name,
                                         mobileNumber: vendor.mobileNumber,
                                         address: vendor.address,
+                                        gstNumber: vendor.gstNumber || '',
                                       });
                                       setVendorError('');
                                       setIsVendorModalOpen(true);
@@ -7332,6 +7347,20 @@ function AdminDashboard() {
                   placeholder="e.g. Shop 102, Ring Road Textile Market"
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white h-20 resize-none"
                   required
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  GST Number <span className="text-zinc-400 font-normal">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={vendorForm.gstNumber}
+                  onChange={(e) => setVendorForm({ ...vendorForm, gstNumber: e.target.value.toUpperCase() })}
+                  placeholder="e.g. 24AGWPD0844K1Z7"
+                  maxLength={15}
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono uppercase bg-white"
                 />
               </div>
 

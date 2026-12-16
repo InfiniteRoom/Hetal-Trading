@@ -129,6 +129,7 @@ model Vendor {
   name         String
   mobileNumber String          @map("mobile_number")
   address      String
+  gstNumber    String?         @map("gst_number")
   purchases    Purchase[]
   payments     VendorPayment[]
   purchaseReturns PurchaseReturn[]

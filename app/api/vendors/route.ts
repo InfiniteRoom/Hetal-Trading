@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden: Insufficient permissions' }, { status: 403 });
     }
 
-    const { name, mobileNumber, address } = await req.json();
+    const { name, mobileNumber, address, gstNumber } = await req.json();
 
     if (!name || !mobileNumber || !address) {
       return NextResponse.json(
@@ -49,6 +49,7 @@ export async function POST(req: NextRequest) {
         name,
         mobileNumber,
         address,
+        gstNumber: gstNumber && String(gstNumber).trim() ? String(gstNumber).trim().toUpperCase() : null,
       },
     });
 
@@ -79,7 +80,7 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden: Insufficient permissions' }, { status: 403 });
     }
 
-    const { id, name, mobileNumber, address } = await req.json();
+    const { id, name, mobileNumber, address, gstNumber } = await req.json();
 
     if (!id || !name || !mobileNumber || !address) {
       return NextResponse.json({ error: 'All fields are required' }, { status: 400 });
@@ -91,6 +92,7 @@ export async function PUT(req: NextRequest) {
         name,
         mobileNumber,
         address,
+        gstNumber: gstNumber && String(gstNumber).trim() ? String(gstNumber).trim().toUpperCase() : null,
       },
     });
 
