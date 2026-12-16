@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
-import { isValidIndianPhone, isValidIndianPincode, isValidPincodeForState, normalizeIndianState, toTitleCase } from '@/lib/formatters';
+import { isValidGstNumber, isValidIndianPhone, isValidIndianPincode, isValidPincodeForState, normalizeIndianState, toTitleCase } from '@/lib/formatters';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,6 +57,13 @@ export async function POST(req: NextRequest) {
     if (!isValidPincodeForState(String(pincode), normalizedState)) {
       return NextResponse.json(
         { error: `Pincode ${String(pincode).trim()} does not belong to ${normalizedState}. Please enter a valid pincode for the selected state.` },
+        { status: 400 }
+      );
+    }
+
+    if (gstNumber && String(gstNumber).trim() && !isValidGstNumber(String(gstNumber))) {
+      return NextResponse.json(
+        { error: 'Invalid GST number. Please enter a valid 15-character Indian GSTIN (e.g., 24AGWPD0844K1Z7).' },
         { status: 400 }
       );
     }
@@ -125,6 +132,13 @@ export async function PUT(req: NextRequest) {
     if (!isValidPincodeForState(String(pincode), normalizedState)) {
       return NextResponse.json(
         { error: `Pincode ${String(pincode).trim()} does not belong to ${normalizedState}. Please enter a valid pincode for the selected state.` },
+        { status: 400 }
+      );
+    }
+
+    if (gstNumber && String(gstNumber).trim() && !isValidGstNumber(String(gstNumber))) {
+      return NextResponse.json(
+        { error: 'Invalid GST number. Please enter a valid 15-character Indian GSTIN (e.g., 24AGWPD0844K1Z7).' },
         { status: 400 }
       );
     }

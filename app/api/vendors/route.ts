@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
 import { Role } from '@prisma/client';
-import { isValidIndianPhone } from '@/lib/formatters';
+import { isValidGstNumber, isValidIndianPhone } from '@/lib/formatters';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,6 +52,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (gstNumber && String(gstNumber).trim() && !isValidGstNumber(String(gstNumber))) {
+      return NextResponse.json(
+        { error: 'Invalid GST number. Please enter a valid 15-character Indian GSTIN (e.g., 24AGWPD0844K1Z7).' },
+        { status: 400 }
+      );
+    }
+
     const vendor = await prisma.vendor.create({
       data: {
         name,
@@ -97,6 +104,13 @@ export async function PUT(req: NextRequest) {
     if (!isValidIndianPhone(String(mobileNumber))) {
       return NextResponse.json(
         { error: 'Invalid mobile number. Please enter a valid 10-digit Indian mobile number starting with 6-9.' },
+        { status: 400 }
+      );
+    }
+
+    if (gstNumber && String(gstNumber).trim() && !isValidGstNumber(String(gstNumber))) {
+      return NextResponse.json(
+        { error: 'Invalid GST number. Please enter a valid 15-character Indian GSTIN (e.g., 24AGWPD0844K1Z7).' },
         { status: 400 }
       );
     }

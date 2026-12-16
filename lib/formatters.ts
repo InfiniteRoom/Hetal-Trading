@@ -151,3 +151,19 @@ export function isValidPincodeForState(pincode: string, state: string): boolean 
   if (!prefixes) return false;
   return prefixes.some((prefix) => cleanPincode.startsWith(prefix));
 }
+
+/**
+ * Strips non-alphanumeric characters, uppercases, and limits to 15 characters for Indian GSTIN.
+ */
+export function sanitizeGstNumber(value: string): string {
+  return value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 15);
+}
+
+/**
+ * Validates a 15-character Indian GSTIN (e.g., 24AGWPD0844K1Z7).
+ */
+export function isValidGstNumber(value: string): boolean {
+  return /^(0[1-9]|[1-2][0-9]|3[0-8]|97|99)[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(
+    value.trim().toUpperCase()
+  );
+}

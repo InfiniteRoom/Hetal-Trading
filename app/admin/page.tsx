@@ -14,7 +14,7 @@ import QuotationTab from './components/QuotationTab';
 import ProductCategoriesTab from './components/ProductCategoriesTab';
 import { usePathname } from 'next/navigation';
 import * as XLSX from 'xlsx';
-import { formatCurrency, formatAmount, toTitleCase, sanitizeIndianPincode, isValidIndianPincode, sanitizeIndianPhone, isValidIndianPhone, INDIAN_STATES, normalizeIndianState, isValidPincodeForState } from '@/lib/formatters';
+import { formatCurrency, formatAmount, toTitleCase, sanitizeIndianPincode, isValidIndianPincode, sanitizeIndianPhone, isValidIndianPhone, INDIAN_STATES, normalizeIndianState, isValidPincodeForState, sanitizeGstNumber, isValidGstNumber } from '@/lib/formatters';
 import { exportCustomerDuesToExcel, exportProductsToExcel } from '@/lib/excelExport';
 import { getTodayDateString, toYYYYMMDD, formatDate, formatDateShort } from '@/lib/dateUtils';
 import { 
@@ -1415,6 +1415,10 @@ function AdminDashboard() {
       setClientError(`Pincode ${clientForm.pincode} does not belong to ${clientForm.state}. Please enter a valid pincode for ${clientForm.state}.`);
       return;
     }
+    if (clientForm.gstNumber.trim() && !isValidGstNumber(clientForm.gstNumber)) {
+      setClientError('Please enter a valid 15-character Indian GSTIN (e.g. 24AGWPD0844K1Z7)');
+      return;
+    }
     if (editingClient) {
       updateClientMutation.mutate({
         ...editingClient,
@@ -2650,6 +2654,10 @@ function AdminDashboard() {
     }
     if (!isValidIndianPhone(vendorForm.mobileNumber)) {
       setVendorError('Please enter a valid 10-digit Indian mobile number (starting with 6-9)');
+      return;
+    }
+    if (vendorForm.gstNumber.trim() && !isValidGstNumber(vendorForm.gstNumber)) {
+      setVendorError('Please enter a valid 15-character Indian GSTIN (e.g. 24AGWPD0844K1Z7)');
       return;
     }
     if (editingVendor) {
@@ -6163,11 +6171,16 @@ function AdminDashboard() {
                 <input
                   type="text"
                   value={clientForm.gstNumber}
-                  onChange={(e) => setClientForm({ ...clientForm, gstNumber: e.target.value.toUpperCase() })}
+                  onChange={(e) => setClientForm({ ...clientForm, gstNumber: sanitizeGstNumber(e.target.value) })}
                   placeholder="e.g. 24AGWPD0844K1Z7"
                   maxLength={15}
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono uppercase bg-white"
                 />
+                {clientForm.gstNumber.trim() && !isValidGstNumber(clientForm.gstNumber) && (
+                  <p className="mt-1 text-[10px] font-semibold text-rose-600">
+                    Enter a valid 15-character Indian GSTIN (e.g. 24AGWPD0844K1Z7)
+                  </p>
+                )}
               </div>
 
               <div className="pt-4 flex space-x-3 justify-end">
@@ -7509,11 +7522,16 @@ function AdminDashboard() {
                 <input
                   type="text"
                   value={vendorForm.gstNumber}
-                  onChange={(e) => setVendorForm({ ...vendorForm, gstNumber: e.target.value.toUpperCase() })}
+                  onChange={(e) => setVendorForm({ ...vendorForm, gstNumber: sanitizeGstNumber(e.target.value) })}
                   placeholder="e.g. 24AGWPD0844K1Z7"
                   maxLength={15}
                   className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono uppercase bg-white"
                 />
+                {vendorForm.gstNumber.trim() && !isValidGstNumber(vendorForm.gstNumber) && (
+                  <p className="mt-1 text-[10px] font-semibold text-rose-600">
+                    Enter a valid 15-character Indian GSTIN (e.g. 24AGWPD0844K1Z7)
+                  </p>
+                )}
               </div>
 
               <div className="pt-4 flex space-x-3 justify-end">
