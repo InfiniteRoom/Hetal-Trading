@@ -89,7 +89,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
     const docTitle = `Statement_${client.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}`;
 
     const headerHtml =
-      '<div class="header"><div class="brand-wrapper"><img src="' + window.location.origin + '/logo-icon.png" class="brand-logo" alt="Hetal Trading Co. Logo" /><div><div class="brand-title">Customer Ledger Report</div><div class="meta-date">Generated on: ' + new Date().toLocaleString('en-IN') + '</div></div></div>' +
+      '<div class="header"><div class="brand-wrapper"><img src="' + window.location.origin + '/logo-icon.png" class="brand-logo" alt="Hetal Trading Co. Logo" /><div><div class="brand-title">Customer Invoice Report</div><div class="meta-date">Generated on: ' + new Date().toLocaleString('en-IN') + '</div></div></div>' +
       '<div class="company-info"><strong>Hetal Trading Co.</strong><br/>Paints &bull; Water Tanks &bull; Hardware</div></div>';
 
     const footerHtml =
@@ -185,7 +185,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
             <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-10 w-10 rounded-xl border border-zinc-200 bg-white p-0.5 object-contain shadow-xs flex-shrink-0" />
             <div>
               <h2 className="text-xl font-bold text-zinc-900">
-                Ledger Report • {client.name}
+                Invoice Report • {client.name}
               </h2>
               <p className="text-xs text-zinc-500 mt-1">
                 Hetal Trading Co. • Mobile: {client.mobileNumber} • Address: {client.address}{client.gstNumber ? ` • GSTIN: ${client.gstNumber}` : ''}

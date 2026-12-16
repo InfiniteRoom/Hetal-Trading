@@ -1877,8 +1877,8 @@ function AdminDashboard() {
     }
 
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Ledger Report');
-    XLSX.writeFile(wb, `LedgerReport_${selectedClientForBills.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.utils.book_append_sheet(wb, ws, 'Invoice Report');
+    XLSX.writeFile(wb, `InvoiceReport_${selectedClientForBills.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   const exportToExcelTotal = () => {
@@ -2616,7 +2616,7 @@ function AdminDashboard() {
       case 'daily-entry':
         return 'Sales desk';
       case 'bills':
-        return 'Ledgers';
+        return 'Invoices';
       case 'purchases':
         return 'Product Inventory Purchases';
       case 'vendors':
@@ -3652,7 +3652,7 @@ function AdminDashboard() {
                           onClick={() => setIsLedgerReportModalOpen(true)}
                           className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-indigo-200 hover:bg-indigo-50/20 text-indigo-700 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
                         >
-                          <FiPrinter className="mr-1 h-3 w-3" /> Print Ledger / PDF
+                          <FiPrinter className="mr-1 h-3 w-3" /> Print Invoice / PDF
                         </button>
 
                         <button

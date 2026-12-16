@@ -239,11 +239,11 @@ export async function exportLedgerReportExcel(
   filename: string
 ) {
   const workbook = new ExcelJS.Workbook();
-  const worksheet = workbook.addWorksheet('Ledger Report');
+  const worksheet = workbook.addWorksheet('Invoice Report');
   configureWorksheetPrintSetup(worksheet);
 
   // Title Banner
-  const titleText = `HETAL TRADING CO. — ${deptPrefix.trim() ? deptPrefix.trim() + ' ' : ''}CUSTOMER ACCOUNT STATEMENT & LEDGER REPORT`;
+  const titleText = `HETAL TRADING CO. — ${deptPrefix.trim() ? deptPrefix.trim() + ' ' : ''}CUSTOMER ACCOUNT STATEMENT & INVOICE REPORT`;
   const titleRow = worksheet.addRow([titleText]);
   worksheet.mergeCells(1, 1, 1, 11);
   titleRow.height = 36;

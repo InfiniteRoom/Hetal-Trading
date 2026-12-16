@@ -57,7 +57,7 @@ export default function BankDetailsModal({ isOpen, onClose }: BankDetailsModalPr
             <div>
               <h2 className="text-lg font-bold text-zinc-900">Bank Details</h2>
               <p className="text-xs text-zinc-500">
-                Manage payment &amp; QR details displayed on invoices, quotations, and ledger reports.
+                Manage payment &amp; QR details displayed on invoices and quotations.
               </p>
             </div>
           </div>

@@ -1252,8 +1252,8 @@ interface GroupedSale {
     }
 
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Ledger Report');
-    XLSX.writeFile(wb, `LedgerReport_${selectedClientForBills.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.utils.book_append_sheet(wb, ws, 'Invoice Report');
+    XLSX.writeFile(wb, `InvoiceReport_${selectedClientForBills.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   // Bulk Payment status toggler
@@ -1619,7 +1619,7 @@ interface GroupedSale {
       case 'daily-entry':
         return 'Sales desk';
       case 'bills':
-        return 'Ledgers';
+        return 'Invoices';
       case 'clients':
         return 'Customer Directory';
       case 'products':
@@ -1735,7 +1735,7 @@ interface GroupedSale {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm space-y-6">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">General Ledger overview</h3>
+                <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">General Invoice overview</h3>
                 <p className="text-xs text-zinc-400 mt-1">Brief status summary of all accounts transacted.</p>
               </div>
 
@@ -2902,7 +2902,7 @@ interface GroupedSale {
                           onClick={() => setIsLedgerReportModalOpen(true)}
                           className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-indigo-200 hover:bg-indigo-50/20 text-indigo-700 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
                         >
-                          <FiPrinter className="mr-1 h-3 w-3" /> Print Ledger / PDF
+                          <FiPrinter className="mr-1 h-3 w-3" /> Print Invoice / PDF
                         </button>
 
                         <button

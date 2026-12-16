@@ -72,14 +72,14 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
         return [
           { name: 'Dashboard', href: '/accountant', tab: 'dashboard', icon: FiActivity },
           { name: 'Sales', href: '/accountant/daily-entry', tab: 'daily-entry', icon: FiFileText },
-          { name: 'Ledger', href: '/accountant/bills', tab: 'bills', icon: FiShoppingBag },
+          { name: 'Invoice', href: '/accountant/bills', tab: 'bills', icon: FiShoppingBag },
         ];
       case 'ADMIN':
         return [
           { name: 'Dashboard', href: '/admin', tab: 'dashboard', icon: FiActivity },
           { name: 'Sales', href: '/admin/daily-entry', tab: 'daily-entry', icon: FiFileText },
           { name: 'Purchase', href: '/admin/purchases', tab: 'purchases', icon: FiShoppingCart },
-          { name: 'Ledger', href: '/admin/bills', tab: 'bills', icon: FiShoppingBag },
+          { name: 'Invoice', href: '/admin/bills', tab: 'bills', icon: FiShoppingBag },
           { name: 'Quotation', href: '/admin/quotation', tab: 'quotation', icon: FiClipboard },
         ];
       default:
