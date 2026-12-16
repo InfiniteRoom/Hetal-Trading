@@ -50,3 +50,104 @@ export function sanitizeIndianPhone(value: string): string {
 export function isValidIndianPhone(value: string): boolean {
   return /^[6-9][0-9]{9}$/.test(value.trim());
 }
+
+/**
+ * All 28 States and 8 Union Territories of India.
+ */
+export const INDIAN_STATES: readonly string[] = [
+  'Andaman and Nicobar Islands',
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chandigarh',
+  'Chhattisgarh',
+  'Dadra and Nagar Haveli and Daman and Diu',
+  'Delhi',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jammu and Kashmir',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Ladakh',
+  'Lakshadweep',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Puducherry',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+] as const;
+
+const STATE_PINCODE_PREFIXES: Record<string, string[]> = {
+  'andaman and nicobar islands': ['744'],
+  'andhra pradesh': ['51', '52', '53'],
+  'arunachal pradesh': ['790', '791', '792'],
+  'assam': ['78'],
+  'bihar': ['80', '81', '82', '83', '84', '85'],
+  'chandigarh': ['160'],
+  'chhattisgarh': ['49'],
+  'dadra and nagar haveli and daman and diu': ['396'],
+  'delhi': ['11'],
+  'goa': ['403'],
+  'gujarat': ['36', '37', '38', '39'],
+  'haryana': ['12', '13'],
+  'himachal pradesh': ['17'],
+  'jammu and kashmir': ['18', '19'],
+  'jharkhand': ['81', '82', '83'],
+  'karnataka': ['56', '57', '58', '59'],
+  'kerala': ['67', '68', '69'],
+  'ladakh': ['194'],
+  'lakshadweep': ['682'],
+  'madhya pradesh': ['45', '46', '47', '48'],
+  'maharashtra': ['40', '41', '42', '43', '44'],
+  'manipur': ['795'],
+  'meghalaya': ['793', '794'],
+  'mizoram': ['796'],
+  'nagaland': ['797', '798'],
+  'odisha': ['75', '76', '77'],
+  'puducherry': ['605', '607', '609', '533', '673'],
+  'punjab': ['14', '15', '16'],
+  'rajasthan': ['30', '31', '32', '33', '34'],
+  'sikkim': ['737'],
+  'tamil nadu': ['60', '61', '62', '63', '64'],
+  'telangana': ['50'],
+  'tripura': ['799'],
+  'uttar pradesh': ['20', '21', '22', '23', '24', '25', '26', '27', '28'],
+  'uttarakhand': ['24', '26'],
+  'west bengal': ['70', '71', '72', '73', '74'],
+};
+
+/**
+ * Normalizes a state name to its canonical entry in INDIAN_STATES if matched case-insensitively.
+ */
+export function normalizeIndianState(state: string): string {
+  const trimmed = state.trim().toLowerCase();
+  const match = INDIAN_STATES.find((s) => s.toLowerCase() === trimmed);
+  return match || state.trim();
+}
+
+/**
+ * Validates that a 6-digit Indian pincode belongs to the specified Indian state/UT.
+ */
+export function isValidPincodeForState(pincode: string, state: string): boolean {
+  const cleanPincode = pincode.trim();
+  if (!isValidIndianPincode(cleanPincode)) return false;
+  const prefixes = STATE_PINCODE_PREFIXES[state.trim().toLowerCase()];
+  if (!prefixes) return false;
+  return prefixes.some((prefix) => cleanPincode.startsWith(prefix));
+}

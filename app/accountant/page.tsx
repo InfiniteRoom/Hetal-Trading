@@ -11,7 +11,7 @@ import { useAppDialog } from '@/components/AppDialogProvider';
 import LedgersTab from '@/app/admin/components/LedgersTab';
 import { usePathname, useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
-import { formatCurrency, formatAmount, toTitleCase, sanitizeIndianPincode, isValidIndianPincode, sanitizeIndianPhone, isValidIndianPhone } from '@/lib/formatters';
+import { formatCurrency, formatAmount, toTitleCase, sanitizeIndianPincode, isValidIndianPincode, sanitizeIndianPhone, isValidIndianPhone, INDIAN_STATES, isValidPincodeForState } from '@/lib/formatters';
 import { exportCustomerDuesToExcel, exportProductsToExcel } from '@/lib/excelExport';
 import { getTodayDateString, toYYYYMMDD, formatDate, formatDateShort } from '@/lib/dateUtils';
 import {
@@ -235,7 +235,7 @@ interface GroupedSale {
     name: '',
     mobileNumber: '',
     address: '',
-    state: '',
+    state: 'Gujarat',
     pincode: '',
     gstNumber: '',
     maxDueDays: 30
@@ -531,7 +531,7 @@ interface GroupedSale {
         name: '',
         mobileNumber: '',
         address: '',
-        state: '',
+        state: 'Gujarat',
         pincode: '',
         gstNumber: '',
         maxDueDays: 30
@@ -989,11 +989,13 @@ interface GroupedSale {
         setBillingError('Quantity must be greater than 0.');
         return;
       }
-      const product = products?.find((p) => p.id === Number(item.productId));
-      if (product && product.inventory < item.quantity) {
-        setBillingError(`Insufficient inventory for ${product.name}. Available: ${product.inventory}`);
-        return;
-      }
+      // Stock validation on sales is disabled so stocks can go negative when needed;
+      // merchant will settle stocks manually later.
+      // const product = products?.find((p) => p.id === Number(item.productId));
+      // if (product && product.inventory < item.quantity) {
+      //   setBillingError(`Insufficient inventory for ${product.name}. Available: ${product.inventory}`);
+      //   return;
+      // }
     }
 
     const extraBase = Number(billExtraCharges) || 0;
@@ -2205,7 +2207,7 @@ interface GroupedSale {
                                   name: '',
                                   mobileNumber: '',
                                   address: '',
-                                  state: '',
+                                  state: 'Gujarat',
                                   pincode: '',
                                   gstNumber: '',
                                   maxDueDays: 30,
@@ -3738,6 +3740,10 @@ interface GroupedSale {
                   setClientError('Please enter a valid 6-digit Indian pincode (e.g. 380009)');
                   return;
                 }
+                if (!isValidPincodeForState(clientForm.pincode, clientForm.state)) {
+                  setClientError(`Pincode ${clientForm.pincode} does not belong to ${clientForm.state}. Please enter a valid pincode for ${clientForm.state}.`);
+                  return;
+                }
                 setClientError('');
                 createClientMutation.mutate(clientForm);
               }}
@@ -3818,14 +3824,18 @@ interface GroupedSale {
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-600 mb-1.5">
                     State
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={clientForm.state}
-                    onChange={(e) => setClientForm({ ...clientForm, state: toTitleCase(e.target.value) })}
-                    placeholder="Gujarat"
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 placeholder-zinc-400"
+                    onChange={(e) => setClientForm({ ...clientForm, state: e.target.value })}
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                     required
-                  />
+                  >
+                    {INDIAN_STATES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-600 mb-1.5">
@@ -3846,6 +3856,11 @@ interface GroupedSale {
                   {clientForm.pincode && !isValidIndianPincode(clientForm.pincode) && (
                     <p className="text-[10px] text-rose-600 font-semibold mt-1">
                       Must be a valid 6-digit Indian pincode (cannot start with 0).
+                    </p>
+                  )}
+                  {clientForm.pincode && isValidIndianPincode(clientForm.pincode) && !isValidPincodeForState(clientForm.pincode, clientForm.state) && (
+                    <p className="text-[10px] text-rose-600 font-semibold mt-1">
+                      This pincode does not belong to {clientForm.state}.
                     </p>
                   )}
                 </div>

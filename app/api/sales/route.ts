@@ -151,12 +151,14 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (product.inventory < qtyVal) {
-        return NextResponse.json(
-          { error: `Insufficient stock for '${product.name}'. Available: ${product.inventory}` },
-          { status: 400 }
-        );
-      }
+      // Stock validation on sales is disabled so stocks can go negative when needed;
+      // merchant will settle stocks manually later.
+      // if (product.inventory < qtyVal) {
+      //   return NextResponse.json(
+      //     { error: `Insufficient stock for '${product.name}'. Available: ${product.inventory}` },
+      //     { status: 400 }
+      //   );
+      // }
 
       const rawAmount = (amount !== undefined && amount !== null)
         ? Number(amount)
@@ -481,10 +483,12 @@ export async function PUT(req: NextRequest) {
           throw new Error(`Product with ID ${parsedProductId} not found`);
         }
 
+        // Stock validation on sales is disabled so stocks can go negative when needed;
+        // merchant will settle stocks manually later.
         // Validate inventory after revert (since same product might have been incremented)
-        if (newProduct.inventory < parsedQuantity) {
-          throw new Error(`Insufficient stock for '${newProduct.name}'. Available after adjustment: ${newProduct.inventory}`);
-        }
+        // if (newProduct.inventory < parsedQuantity) {
+        //   throw new Error(`Insufficient stock for '${newProduct.name}'. Available after adjustment: ${newProduct.inventory}`);
+        // }
 
         // Deduct inventory of the new product
         await tx.product.update({

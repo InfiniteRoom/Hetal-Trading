@@ -14,7 +14,7 @@ import QuotationTab from './components/QuotationTab';
 import ProductCategoriesTab from './components/ProductCategoriesTab';
 import { usePathname } from 'next/navigation';
 import * as XLSX from 'xlsx';
-import { formatCurrency, formatAmount, toTitleCase, sanitizeIndianPincode, isValidIndianPincode, sanitizeIndianPhone, isValidIndianPhone } from '@/lib/formatters';
+import { formatCurrency, formatAmount, toTitleCase, sanitizeIndianPincode, isValidIndianPincode, sanitizeIndianPhone, isValidIndianPhone, INDIAN_STATES, normalizeIndianState, isValidPincodeForState } from '@/lib/formatters';
 import { exportCustomerDuesToExcel, exportProductsToExcel } from '@/lib/excelExport';
 import { getTodayDateString, toYYYYMMDD, formatDate, formatDateShort } from '@/lib/dateUtils';
 import { 
@@ -268,7 +268,7 @@ function AdminDashboard() {
     name: '',
     mobileNumber: '',
     address: '',
-    state: '',
+    state: 'Gujarat',
     pincode: '',
     gstNumber: '',
     maxDueDays: 30,
@@ -757,7 +757,7 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['clients'] });
       setClientSuccess('Customer created successfully!');
       setClientError('');
-      setClientForm({ name: '', mobileNumber: '', address: '', state: '', pincode: '', gstNumber: '', maxDueDays: 30 });
+      setClientForm({ name: '', mobileNumber: '', address: '', state: 'Gujarat', pincode: '', gstNumber: '', maxDueDays: 30 });
       if (quickAddClientFromSales && createdClient?.id) {
         setBillingClientId(String(createdClient.id));
         setClientSearchTerm('');
@@ -1409,6 +1409,10 @@ function AdminDashboard() {
     }
     if (!isValidIndianPincode(clientForm.pincode)) {
       setClientError('Please enter a valid 6-digit Indian pincode (starting with 1-9)');
+      return;
+    }
+    if (!isValidPincodeForState(clientForm.pincode, clientForm.state)) {
+      setClientError(`Pincode ${clientForm.pincode} does not belong to ${clientForm.state}. Please enter a valid pincode for ${clientForm.state}.`);
       return;
     }
     if (editingClient) {
@@ -4067,7 +4071,7 @@ function AdminDashboard() {
                 <button
                   onClick={() => {
                     setEditingClient(null);
-                    setClientForm({ name: '', mobileNumber: '', address: '', state: '', pincode: '', gstNumber: '', maxDueDays: 30 });
+                    setClientForm({ name: '', mobileNumber: '', address: '', state: 'Gujarat', pincode: '', gstNumber: '', maxDueDays: 30 });
                     setClientError('');
                     setClientSuccess('');
                     setIsClientModalOpen(true);
@@ -4143,7 +4147,7 @@ function AdminDashboard() {
                                     name: cust.name,
                                     mobileNumber: cust.mobileNumber,
                                     address: cust.address,
-                                    state: cust.state,
+                                    state: normalizeIndianState(cust.state) || 'Gujarat',
                                     pincode: cust.pincode,
                                     gstNumber: cust.gstNumber || '',
                                     maxDueDays: cust.maxDueDays,
@@ -6111,14 +6115,18 @@ function AdminDashboard() {
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     State
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={clientForm.state}
-                    onChange={(e) => setClientForm({ ...clientForm, state: toTitleCase(e.target.value) })}
-                    placeholder="e.g. Gujarat"
+                    onChange={(e) => setClientForm({ ...clientForm, state: e.target.value })}
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
                     required
-                  />
+                  >
+                    {INDIAN_STATES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
@@ -6138,6 +6146,11 @@ function AdminDashboard() {
                   {clientForm.pincode && !isValidIndianPincode(clientForm.pincode) && (
                     <p className="text-[11px] text-rose-600 font-medium mt-1">
                       Enter a valid 6-digit Indian pincode (e.g. 380009)
+                    </p>
+                  )}
+                  {clientForm.pincode && isValidIndianPincode(clientForm.pincode) && !isValidPincodeForState(clientForm.pincode, clientForm.state) && (
+                    <p className="text-[11px] text-rose-600 font-medium mt-1">
+                      This pincode does not belong to {clientForm.state}.
                     </p>
                   )}
                 </div>
@@ -6736,7 +6749,7 @@ function AdminDashboard() {
                                     name: toTitleCase(clientSearchTerm.trim()),
                                     mobileNumber: '',
                                     address: '',
-                                    state: '',
+                                    state: 'Gujarat',
                                     pincode: '',
                                     gstNumber: '',
                                     maxDueDays: 30,

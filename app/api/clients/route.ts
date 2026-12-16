@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
-import { isValidIndianPhone, isValidIndianPincode, toTitleCase } from '@/lib/formatters';
+import { isValidIndianPhone, isValidIndianPincode, isValidPincodeForState, normalizeIndianState, toTitleCase } from '@/lib/formatters';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,12 +53,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const normalizedState = normalizeIndianState(String(state));
+    if (!isValidPincodeForState(String(pincode), normalizedState)) {
+      return NextResponse.json(
+        { error: `Pincode ${String(pincode).trim()} does not belong to ${normalizedState}. Please enter a valid pincode for the selected state.` },
+        { status: 400 }
+      );
+    }
+
     const client = await prisma.client.create({
       data: {
         name: toTitleCase(String(name).trim()),
         mobileNumber: String(mobileNumber).trim(),
         address: toTitleCase(String(address).trim()),
-        state: toTitleCase(String(state).trim()),
+        state: normalizedState,
         pincode: String(pincode).trim(),
         gstNumber: gstNumber && String(gstNumber).trim() ? String(gstNumber).trim().toUpperCase() : null,
         maxDueDays: maxDueDays ? Number(maxDueDays) : 30,
@@ -113,13 +121,21 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    const normalizedState = normalizeIndianState(String(state));
+    if (!isValidPincodeForState(String(pincode), normalizedState)) {
+      return NextResponse.json(
+        { error: `Pincode ${String(pincode).trim()} does not belong to ${normalizedState}. Please enter a valid pincode for the selected state.` },
+        { status: 400 }
+      );
+    }
+
     const client = await prisma.client.update({
       where: { id: Number(id) },
       data: {
         name: toTitleCase(String(name).trim()),
         mobileNumber: String(mobileNumber).trim(),
         address: toTitleCase(String(address).trim()),
-        state: toTitleCase(String(state).trim()),
+        state: normalizedState,
         pincode: String(pincode).trim(),
         gstNumber: gstNumber && String(gstNumber).trim() ? String(gstNumber).trim().toUpperCase() : null,
         maxDueDays: Number(maxDueDays),
