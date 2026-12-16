@@ -652,6 +652,7 @@ export default function SalesReturnModal({
                                 className="px-3 py-1.5 border border-zinc-200 rounded-xl text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/15 focus:border-amber-500 transition-colors shadow-2xs cursor-pointer font-mono"
                               >
                                 <option value={18}>18% GST</option>
+                                <option value={12}>12% GST</option>
                                 <option value={5}>5% GST</option>
                                 <option value={0}>0% GST</option>
                               </select>

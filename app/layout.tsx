@@ -5,6 +5,7 @@ import { AuthProvider } from "@/components/AuthProvider";
 import QueryProvider from "@/components/QueryProvider";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 import { AppDialogProvider } from "@/components/AppDialogProvider";
+import GlobalModalGuard from "@/components/GlobalModalGuard";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -52,6 +53,7 @@ export default function RootLayout({
         <QueryProvider>
           <AuthProvider>
             <AppDialogProvider>
+              <GlobalModalGuard />
               {children}
               <PWAInstallPrompt />
             </AppDialogProvider>

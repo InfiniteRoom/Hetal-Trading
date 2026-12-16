@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { FiPlus, FiChevronDown, FiLoader } from 'react-icons/fi';
@@ -20,8 +21,41 @@ interface UnitSelectDropdownProps {
 
 export default function UnitSelectDropdown({ value, onChange, required = false }: UnitSelectDropdownProps) {
   const queryClient = useQueryClient();
+  const containerRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number; width: number; openUp: boolean }>({
+    top: 0,
+    left: 0,
+    width: 180,
+    openUp: false,
+  });
+
+  const updateMenuPosition = () => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+    const openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
+    setMenuPos({
+      top: openUp ? rect.top - 6 : rect.bottom + 6,
+      left: rect.left,
+      width: Math.max(rect.width, 180),
+      openUp,
+    });
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    updateMenuPosition();
+    const handleReposition = () => updateMenuPosition();
+    window.addEventListener('resize', handleReposition);
+    window.addEventListener('scroll', handleReposition, true);
+    return () => {
+      window.removeEventListener('resize', handleReposition);
+      window.removeEventListener('scroll', handleReposition, true);
+    };
+  }, [isOpen]);
 
   const { data: units = [] } = useQuery<UnitRecord[]>({
     queryKey: ['units'],
@@ -64,7 +98,7 @@ export default function UnitSelectDropdown({ value, onChange, required = false }
   const displayValue = isOpen ? searchTerm : value;
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       <div className="relative">
         <input
           type="text"
@@ -80,7 +114,7 @@ export default function UnitSelectDropdown({ value, onChange, required = false }
             setIsOpen(true);
           }}
           onBlur={() => setTimeout(() => setIsOpen(false), 180)}
-          placeholder="Select or add unit..."
+          placeholder="Select unit..."
           className="w-full px-3.5 py-2 pr-8 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 bg-white"
           required={required}
         />
@@ -102,8 +136,17 @@ export default function UnitSelectDropdown({ value, onChange, required = false }
         </button>
       </div>
 
-      {isOpen && (
-        <div className="absolute left-0 right-0 mt-1.5 bg-white border border-zinc-200 rounded-xl shadow-2xl z-[200] max-h-52 overflow-y-auto divide-y divide-zinc-100 py-1 animate-in fade-in slide-in-from-top-1 duration-150">
+      {isOpen && typeof document !== 'undefined' && createPortal(
+        <div
+          style={{
+            position: 'fixed',
+            top: menuPos.top,
+            left: menuPos.left,
+            width: menuPos.width,
+            transform: menuPos.openUp ? 'translateY(-100%)' : undefined,
+          }}
+          className="bg-white border border-zinc-200 rounded-xl shadow-2xl z-[9999] max-h-56 overflow-y-auto divide-y divide-zinc-100 py-1 animate-in fade-in duration-150"
+        >
           {filteredUnits.map((u) => (
             <button
               key={u.id}
@@ -121,9 +164,6 @@ export default function UnitSelectDropdown({ value, onChange, required = false }
               }`}
             >
               <span>{u.name}</span>
-              {typeof u.productCount === 'number' && (
-                <span className="text-[10px] text-zinc-400 font-mono">{u.productCount} prod</span>
-              )}
             </button>
           ))}
 
@@ -156,7 +196,8 @@ export default function UnitSelectDropdown({ value, onChange, required = false }
               Type a unit name (e.g. Mtr, Pcs) to add
             </div>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

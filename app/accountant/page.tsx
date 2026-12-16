@@ -224,7 +224,7 @@ interface GroupedSale {
     purchasePrice: '',
     sellingPrice: '',
     gstRate: 18,
-    unit: 'mtr',
+    unit: '',
     productFrom: 'GST',
     inventory: ''
   });
@@ -469,7 +469,7 @@ interface GroupedSale {
         purchasePrice: 0,
         sellingPrice: 0,
         gstRate: 18,
-        unit: 'mtr',
+        unit: '',
         productFrom: 'GST',
         inventory: 0
       });
@@ -2397,7 +2397,7 @@ interface GroupedSale {
                                                     purchasePrice: '',
                                                     sellingPrice: '',
                                                     gstRate: 18,
-                                                    unit: 'mtr',
+                                                    unit: '',
                                                     productFrom: 'GST',
                                                     inventory: '',
                                                   });
@@ -2538,6 +2538,7 @@ interface GroupedSale {
                                           className="px-3 py-1.5 border border-zinc-200 rounded-xl text-xs font-extrabold text-zinc-950 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/15 focus:border-[#1BA8E6] transition-colors shadow-2xs cursor-pointer font-mono"
                                         >
                                           <option value={18}>18% GST</option>
+                                          <option value={12}>12% GST</option>
                                           <option value={5}>5% GST</option>
                                           <option value={0}>0% GST</option>
                                         </select>
@@ -3415,7 +3416,7 @@ interface GroupedSale {
                   purchasePrice: '',
                   sellingPrice: '',
                   gstRate: 18,
-                  unit: 'mtr',
+                  unit: '',
                   productFrom: 'GST',
                   inventory: ''
                 });
@@ -3540,6 +3541,10 @@ interface GroupedSale {
                   return;
                 }
 
+                if (!productForm.unit.trim()) {
+                  setProductError('Please select or add a measuring unit');
+                  return;
+                }
                 if (editingProduct) {
                   updateProductMutation.mutate({
                     id: editingProduct.id,
@@ -3547,8 +3552,8 @@ interface GroupedSale {
                     hsnCode: productForm.hsnCode,
                     purchasePrice: pPrice,
                     sellingPrice: sPrice,
-                    gstRate: productForm.productFrom === 'Expense' ? 0 : (Number(productForm.gstRate) || 18),
-                    unit: productForm.unit || 'mtr',
+                    gstRate: productForm.productFrom === 'Expense' ? 0 : (productForm.gstRate !== undefined && productForm.gstRate !== null ? Number(productForm.gstRate) : 18),
+                    unit: productForm.unit.trim(),
                     productFrom: productForm.productFrom,
                     inventory: inv,
                   });
@@ -3558,8 +3563,8 @@ interface GroupedSale {
                     hsnCode: productForm.hsnCode,
                     purchasePrice: pPrice,
                     sellingPrice: sPrice,
-                    gstRate: productForm.productFrom === 'Expense' ? 0 : (Number(productForm.gstRate) || 18),
-                    unit: productForm.unit || 'mtr',
+                    gstRate: productForm.productFrom === 'Expense' ? 0 : (productForm.gstRate !== undefined && productForm.gstRate !== null ? Number(productForm.gstRate) : 18),
+                    unit: productForm.unit.trim(),
                     productFrom: productForm.productFrom,
                     inventory: inv,
                   });
@@ -3683,7 +3688,9 @@ interface GroupedSale {
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-semibold text-zinc-700 bg-white"
                     required
                   >
+                    <option value={0}>0%</option>
                     <option value={5}>5%</option>
+                    <option value={12}>12%</option>
                     <option value={18}>18%</option>
                   </select>
                 </div>
