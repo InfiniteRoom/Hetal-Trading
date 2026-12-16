@@ -17,7 +17,17 @@ export async function GET(req: NextRequest) {
       orderBy: { name: 'asc' },
     });
 
-    return NextResponse.json(vendors);
+    const gstRows = await prisma.$queryRawUnsafe<Array<{ id: number; gstNumber: string | null }>>(
+      `SELECT "id", "gst_number" AS "gstNumber" FROM "Vendor"`
+    );
+    const gstMap = new Map(gstRows.map((r) => [r.id, r.gstNumber]));
+
+    return NextResponse.json(
+      vendors.map((v) => ({
+        ...v,
+        gstNumber: gstMap.get(v.id) ?? null,
+      }))
+    );
   } catch (error: any) {
     console.error('Fetch vendors error:', error);
     return NextResponse.json({ error: 'Failed to fetch vendors' }, { status: 500 });
@@ -59,14 +69,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const normalizedGst = gstNumber && String(gstNumber).trim() ? String(gstNumber).trim().toUpperCase() : null;
+
     const vendor = await prisma.vendor.create({
       data: {
         name,
         mobileNumber,
         address,
-        gstNumber: gstNumber && String(gstNumber).trim() ? String(gstNumber).trim().toUpperCase() : null,
       },
     });
+
+    if (normalizedGst !== null) {
+      await prisma.$executeRawUnsafe(
+        `UPDATE "Vendor" SET "gst_number" = $1 WHERE "id" = $2`,
+        normalizedGst,
+        vendor.id
+      );
+    }
 
     // Create Audit Log
     await prisma.auditLog.create({
@@ -77,7 +96,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return NextResponse.json(vendor, { status: 201 });
+    return NextResponse.json({ ...vendor, gstNumber: normalizedGst }, { status: 201 });
   } catch (error: any) {
     console.error('Create vendor error:', error);
     return NextResponse.json({ error: 'Failed to create vendor' }, { status: 500 });
@@ -115,15 +134,22 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    const normalizedGst = gstNumber && String(gstNumber).trim() ? String(gstNumber).trim().toUpperCase() : null;
+
     const vendor = await prisma.vendor.update({
       where: { id: Number(id) },
       data: {
         name,
         mobileNumber,
         address,
-        gstNumber: gstNumber && String(gstNumber).trim() ? String(gstNumber).trim().toUpperCase() : null,
       },
     });
+
+    await prisma.$executeRawUnsafe(
+      `UPDATE "Vendor" SET "gst_number" = $1 WHERE "id" = $2`,
+      normalizedGst,
+      vendor.id
+    );
 
     await prisma.auditLog.create({
       data: {
@@ -133,7 +159,7 @@ export async function PUT(req: NextRequest) {
       },
     });
 
-    return NextResponse.json(vendor);
+    return NextResponse.json({ ...vendor, gstNumber: normalizedGst });
   } catch (error: any) {
     console.error('Update vendor error:', error);
     return NextResponse.json({ error: 'Failed to update vendor' }, { status: 500 });

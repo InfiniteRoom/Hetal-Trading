@@ -3,7 +3,10 @@ import { prisma } from '@/lib/prisma';
 import { getUserFromReq } from '@/lib/auth';
 import { toTitleCase } from '@/lib/formatters';
 
+let unitsInitialized = false;
+
 async function ensureUnitsTableAndSeed() {
+  if (unitsInitialized) return;
   await prisma.$executeRawUnsafe(`
     CREATE TABLE IF NOT EXISTS "Unit" (
       "id" SERIAL PRIMARY KEY,
@@ -33,6 +36,7 @@ async function ensureUnitsTableAndSeed() {
       );
     }
   }
+  unitsInitialized = true;
 }
 
 export async function GET(req: NextRequest) {
