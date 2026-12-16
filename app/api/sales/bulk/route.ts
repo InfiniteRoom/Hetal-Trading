@@ -20,7 +20,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { clientId, month, totalAmount, receivedAmount, department } = await req.json();
+    const { clientId, month, totalAmount, receivedAmount } = await req.json();
+    const department = 'GST';
 
     const parsedClientId = Number(clientId);
     const parsedTotalAmount = Math.round(Number(totalAmount));
@@ -38,9 +39,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Total amount of month sale must be greater than 0' }, { status: 400 });
     }
 
-    if (!department || (department !== 'GST' && department !== 'Expense')) {
-      return NextResponse.json({ error: 'Company/Department must be GST or Expense' }, { status: 400 });
-    }
+    // Bulk entry uses standard GST department
 
     // Check client exists
     const client = await prisma.client.findUnique({
@@ -169,7 +168,8 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const { saleId, originalBillNumber, clientId, month, totalAmount, receivedAmount, department } = await req.json();
+    const { saleId, originalBillNumber, clientId, month, totalAmount, receivedAmount } = await req.json();
+    const department = 'GST';
 
     const parsedSaleId = saleId ? Number(saleId) : null;
     const parsedClientId = Number(clientId);
@@ -192,9 +192,7 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Total amount of month sale must be greater than 0' }, { status: 400 });
     }
 
-    if (!department || (department !== 'GST' && department !== 'Expense')) {
-      return NextResponse.json({ error: 'Company/Department must be GST or Expense' }, { status: 400 });
-    }
+    // Bulk entry uses standard GST department
 
     // Check client exists
     const client = await prisma.client.findUnique({

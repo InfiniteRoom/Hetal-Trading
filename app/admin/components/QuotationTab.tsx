@@ -77,9 +77,6 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
     date: new Date().toISOString().split('T')[0],
   });
 
-  // Company Selection (Branding & Logo header)
-  const [companyDept, setCompanyDept] = useState<'GST' | 'Expense'>('GST');
-
   // Quotation items state
   const [items, setItems] = useState<QuotationItem[]>([
     { id: '1', productName: '', size: '', quantity: 1, unit: 'mtr', mrp: 0, discount: 0, imageUrl: '' }
@@ -119,14 +116,14 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
     fetchQuotations();
   }, []);
 
-  // Filter products by active company department for autocomplete suggestions
+  // Sorted products for autocomplete suggestions
   const deptProducts = useMemo(() => {
-    return products.filter((p) => p.productFrom === companyDept).sort((a, b) => {
+    return products.slice().sort((a, b) => {
       const nameComp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
       if (nameComp !== 0) return nameComp;
       return a.hsnCode.localeCompare(b.hsnCode, undefined, { numeric: true, sensitivity: 'base' });
     });
-  }, [products, companyDept]);
+  }, [products]);
 
   // Filter products by row search text
   const filteredSuggestions = useMemo(() => {
@@ -216,7 +213,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
         customerName: customer.name,
         mobileNumber: customer.mobileNumber,
         address: customer.address,
-        department: companyDept,
+        department: 'GST',
         extraCharges: extraCharges || 0,
         items: items.map((item) => ({
           productName: item.productName || 'Custom Product',
@@ -264,7 +261,6 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
 
   // Load quotation from history for editing or copying
   const loadQuotation = (quote: SavedQuotation, copyAsNew: boolean = false) => {
-    setCompanyDept(quote.department || 'GST');
     setExtraCharges(Number(quote.extraCharges) || 0);
     setCustomer({
       name: quote.customerName || '',
@@ -326,7 +322,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
   };
 
   // Helper to export PDF window
-  const exportPDFHelper = (custData: any, dept: 'GST' | 'Expense', itemsList: QuotationItem[], extraChargesVal: number = 0, quoteNum?: string) => {
+  const exportPDFHelper = (custData: any, itemsList: QuotationItem[], extraChargesVal: number = 0, quoteNum?: string) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
       void showAlert({
@@ -337,7 +333,6 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
       return;
     }
 
-    const deptName = dept === 'GST' ? 'Hetal Trading Co. (GST)' : 'Hetal Trading Co. (Expense)';
     const quoteNo = quoteNum || `Q-${custData.date.replace(/-/g, '')}-${new Date().toLocaleTimeString('en-US', { hour12: false }).replace(/:/g, '').substring(0, 4)}`;
 
     // Build row elements
@@ -528,14 +523,11 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
       <body>
         <div class="header">
           <div class="brand-wrapper">
-            ${dept === 'Expense'
-              ? `<div><div class="brand-name">Expense</div></div>`
-              : `<img src="${window.location.origin}/logo-icon.png" class="brand-logo" alt="Hetal Trading Co. Logo" />
-                 <div>
-                   <div class="brand-name">Hetal Trading Co.</div>
-                   <div class="brand-sub">Paints &bull; Water Tanks &bull; Hardware &middot; ${deptName}</div>
-                 </div>`
-            }
+            <img src="${window.location.origin}/logo-icon.png" class="brand-logo" alt="Hetal Trading Co. Logo" />
+            <div>
+              <div class="brand-name">Hetal Trading Co.</div>
+              <div class="brand-sub">Paints &bull; Water Tanks &bull; Hardware</div>
+            </div>
           </div>
           <div class="meta-right">
             <h1 class="doc-title">Quotation</h1>
@@ -619,7 +611,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
         })()}
 
         <div class="footer-note">
-          ${dept === 'Expense' ? '' : 'Hetal Trading Co. &bull; Paints &bull; Water Tanks &bull; Hardware &mdash; '}Thank you for considering our quote. This quotation is subject to terms and availability.
+          Hetal Trading Co. &bull; Paints &bull; Water Tanks &bull; Hardware &mdash; Thank you for considering our quote. This quotation is subject to terms and availability.
         </div>
 
         <script>
@@ -641,7 +633,6 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
       address: quote.address,
       date: quote.date ? new Date(quote.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
     };
-    const tempDept = quote.department || 'GST';
     const tempItems = (quote.items || []).map((it, idx) => ({
       id: (idx + 1).toString(),
       productName: it.productName,
@@ -652,7 +643,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
       discount: it.discount,
       imageUrl: it.imageUrl,
     }));
-    exportPDFHelper(tempCustomer, tempDept, tempItems, Number(quote.extraCharges) || 0, quote.quoteNumber);
+    exportPDFHelper(tempCustomer, tempItems, Number(quote.extraCharges) || 0, quote.quoteNumber);
   };
 
   // Export PDF template & auto save
@@ -664,7 +655,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
 
     // Auto save to database
     const saved = await handleSaveQuotation(false);
-    exportPDFHelper(customer, companyDept, items, extraCharges || 0, saved?.quoteNumber || activeQuoteNo || undefined);
+    exportPDFHelper(customer, items, extraCharges || 0, saved?.quoteNumber || activeQuoteNo || undefined);
   };
 
   // Filter saved quotations by history search
@@ -724,44 +715,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
         <div className="bg-white rounded-2xl border border-zinc-200/80 shadow-sm p-6 space-y-6">
           <div>
             <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Quotation Form</h3>
-            <p className="text-xs text-zinc-400 mt-1">Collect customer information and pick a department.</p>
-          </div>
-
-          {/* Letterhead Company Selector */}
-          <div className="space-y-2">
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-              Select Company Letterhead
-            </label>
-            <div className="flex p-1 bg-zinc-100/70 rounded-xl border border-zinc-200/60">
-              <button
-                type="button"
-                onClick={() => {
-                  setCompanyDept('GST');
-                  setItems(items.map(item => ({ ...item, productName: '', mrp: 0 })));
-                }}
-                className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  companyDept === 'GST'
-                    ? 'bg-white text-zinc-900 shadow-sm border-b border-zinc-200'
-                    : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
-                }`}
-              >
-                Hetal Trading Co. (GST)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setCompanyDept('Expense');
-                  setItems(items.map(item => ({ ...item, productName: '', mrp: 0 })));
-                }}
-                className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  companyDept === 'Expense'
-                    ? 'bg-white text-zinc-900 shadow-sm border-b border-zinc-200'
-                    : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
-                }`}
-              >
-                Hetal Trading Co. (Expense)
-              </button>
-            </div>
+            <p className="text-xs text-zinc-400 mt-1">Collect customer information and add quotation items.</p>
           </div>
 
           {/* Customer Details Form */}
@@ -1185,7 +1139,6 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                 <th className="px-5 py-3.5">Date</th>
                 <th className="px-5 py-3.5">Customer Name</th>
                 <th className="px-5 py-3.5">Mobile</th>
-                <th className="px-4 py-3.5 text-center">Company</th>
                 <th className="px-5 py-3.5 text-center">Sample Images</th>
                 <th className="px-4 py-3.5 text-center">Items</th>
                 <th className="px-5 py-3.5 text-right">Grand Total</th>
@@ -1195,7 +1148,7 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
             <tbody className="divide-y divide-zinc-100 bg-white text-zinc-800">
               {filteredQuotations.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-6 py-8 text-center text-xs text-zinc-400 italic">
+                  <td colSpan={8} className="px-6 py-8 text-center text-xs text-zinc-400 italic">
                     {isLoadingQuotations ? 'Loading quotation history...' : (historySearch ? 'No matching quotations found.' : 'No saved quotations yet. Create and save a quotation above.')}
                   </td>
                 </tr>
@@ -1218,13 +1171,6 @@ export default function QuotationTab({ products = [] }: QuotationTabProps) {
                       </td>
                       <td className="px-5 py-3.5 text-xs font-mono text-zinc-600">
                         {quote.mobileNumber || '-'}
-                      </td>
-                      <td className="px-4 py-3.5 text-center">
-                        <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                          quote.department === 'Expense' ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-indigo-50 text-indigo-800 border border-indigo-200'
-                        }`}>
-                          {quote.department || 'GST'}
-                        </span>
                       </td>
 
                       {/* Sample Images Column */}

@@ -65,6 +65,7 @@ interface ClientData {
   address: string;
   state: string;
   pincode: string;
+  gstNumber?: string | null;
   maxDueDays: number;
 }
 
@@ -263,6 +264,7 @@ function AdminDashboard() {
     address: '',
     state: '',
     pincode: '',
+    gstNumber: '',
     maxDueDays: 30,
   });
   const [clientError, setClientError] = useState('');
@@ -748,7 +750,7 @@ function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['clients'] });
       setClientSuccess('Customer created successfully!');
       setClientError('');
-      setClientForm({ name: '', mobileNumber: '', address: '', state: '', pincode: '', maxDueDays: 30 });
+      setClientForm({ name: '', mobileNumber: '', address: '', state: '', pincode: '', gstNumber: '', maxDueDays: 30 });
       setTimeout(() => {
         setClientSuccess('');
         setIsClientModalOpen(false);
@@ -2644,47 +2646,10 @@ function AdminDashboard() {
                   {selectedMonthData.label}
                 </span>
               </h2>
-              <p className="text-xs text-zinc-400 mt-0.5">Filter financial summary metrics by department and specific month.</p>
+              <p className="text-xs text-zinc-400 mt-0.5">Filter financial summary metrics by month.</p>
             </div>
             
             <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-              {/* Department Tab Switcher */}
-              <div className="flex bg-zinc-100 p-1 rounded-xl w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => setDashboardDeptTab('ALL')}
-                  className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    dashboardDeptTab === 'ALL'
-                      ? 'bg-[#0B2747] text-white shadow-sm'
-                      : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
-                  }`}
-                >
-                  All Depts
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDashboardDeptTab('GST')}
-                  className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    dashboardDeptTab === 'GST'
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
-                  }`}
-                >
-                  GST
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDashboardDeptTab('Expense')}
-                  className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    dashboardDeptTab === 'Expense'
-                      ? 'bg-amber-600 text-white shadow-sm'
-                      : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
-                  }`}
-                >
-                  Expense
-                </button>
-              </div>
-
               {/* Selected Month Dropdown */}
               <div className="flex items-center space-x-2">
                 <span className="text-xs font-semibold text-zinc-500">Selected Month:</span>
@@ -2695,7 +2660,7 @@ function AdminDashboard() {
                 >
                   {monthlyLogs.map((log) => (
                     <option key={log.key} value={log.key}>
-                      {log.label} ({dashboardDeptTab === 'GST' ? log.gstSalesCount : dashboardDeptTab === 'Expense' ? log.expenseSalesCount : log.salesCount} bills)
+                      {log.label} ({log.salesCount} bills)
                     </option>
                   ))}
                 </select>
@@ -2703,63 +2668,30 @@ function AdminDashboard() {
             </div>
           </div>
 
-          {/* Department Performance Overview Banner */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* GST Card */}
-            <div className={`p-4 rounded-2xl border transition-all ${dashboardDeptTab === 'GST' ? 'bg-indigo-50/60 border-indigo-300 shadow-sm' : 'bg-white border-zinc-200/80'}`}>
-              <div className="flex justify-between items-center mb-3">
-                <div className="flex items-center space-x-2">
-                  <span className="w-3 h-3 rounded-full bg-indigo-600"></span>
-                  <h4 className="text-xs font-black uppercase tracking-wider text-indigo-950">GST Department Financials</h4>
-                </div>
-                <span className="text-[10px] font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-md">GST</span>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
-                  <span className="text-[9px] font-bold text-zinc-400 block uppercase">Stock Valuation</span>
-                  <span className="font-mono font-bold text-indigo-700">₹{inventoryValuation.rePrice.toFixed(2)}</span>
-                </div>
-                <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
-                  <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Sales</span>
-                  <span className="font-mono font-bold text-sky-700">₹{selectedMonthData.gstSales.toFixed(2)}</span>
-                </div>
-                <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
-                  <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Profit</span>
-                  <span className="font-mono font-bold text-emerald-700">₹{selectedMonthData.reProfit.toFixed(2)}</span>
-                </div>
-                <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
-                  <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Dues</span>
-                  <span className="font-mono font-bold text-rose-700">₹{selectedMonthData.gstDues.toFixed(2)}</span>
-                </div>
+          {/* Financials Overview Card */}
+          <div className="p-4 rounded-2xl border bg-white border-zinc-200/80 shadow-xs">
+            <div className="flex justify-between items-center mb-3">
+              <div className="flex items-center space-x-2">
+                <span className="w-3 h-3 rounded-full bg-[#0B2747]"></span>
+                <h4 className="text-xs font-black uppercase tracking-wider text-[#0B2747]">Business Financials</h4>
               </div>
             </div>
-
-            {/* Expense Card */}
-            <div className={`p-4 rounded-2xl border transition-all ${dashboardDeptTab === 'Expense' ? 'bg-amber-50/60 border-amber-300 shadow-sm' : 'bg-white border-zinc-200/80'}`}>
-              <div className="flex justify-between items-center mb-3">
-                <div className="flex items-center space-x-2">
-                  <span className="w-3 h-3 rounded-full bg-amber-500"></span>
-                  <h4 className="text-xs font-black uppercase tracking-wider text-amber-950">Expense Department Financials</h4>
-                </div>
-                <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md">Expense</span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
+                <span className="text-[9px] font-bold text-zinc-400 block uppercase">Stock Valuation</span>
+                <span className="font-mono font-bold text-indigo-700">₹{inventoryValuation.activeVal.toFixed(2)}</span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
-                  <span className="text-[9px] font-bold text-zinc-400 block uppercase">Stock Valuation</span>
-                  <span className="font-mono font-bold text-amber-700">₹{inventoryValuation.phdPrice.toFixed(2)}</span>
-                </div>
-                <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
-                  <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Sales</span>
-                  <span className="font-mono font-bold text-sky-700">₹{selectedMonthData.expenseSales.toFixed(2)}</span>
-                </div>
-                <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
-                  <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Profit</span>
-                  <span className="font-mono font-bold text-emerald-700">₹{selectedMonthData.phdProfit.toFixed(2)}</span>
-                </div>
-                <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
-                  <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Dues</span>
-                  <span className="font-mono font-bold text-rose-700">₹{selectedMonthData.expenseDues.toFixed(2)}</span>
-                </div>
+              <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
+                <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Sales</span>
+                <span className="font-mono font-bold text-sky-700">₹{selectedMonthData.totalSales.toFixed(2)}</span>
+              </div>
+              <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
+                <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Profit</span>
+                <span className="font-mono font-bold text-emerald-700">₹{selectedMonthData.monthProfit.toFixed(2)}</span>
+              </div>
+              <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
+                <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Dues</span>
+                <span className="font-mono font-bold text-rose-700">₹{selectedMonthData.outstandingDues.toFixed(2)}</span>
               </div>
             </div>
           </div>
@@ -2769,62 +2701,26 @@ function AdminDashboard() {
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
               <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Inventory Purchase Price</span>
               <span className="text-xl font-black text-blue-600 font-mono block">₹{inventoryValuation.activeVal.toFixed(2)}</span>
-              {dashboardDeptTab === 'ALL' && (
-                <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-[#1BA8E6]">GST: ₹{inventoryValuation.rePrice.toFixed(0)}</span>
-                  <span className="text-amber-600">Expense: ₹{inventoryValuation.phdPrice.toFixed(0)}</span>
-                </div>
-              )}
             </div>
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
               <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Sale of {selectedMonthData.label}</span>
               <span className="text-xl font-black text-sky-600 font-mono block">₹{selectedMonthData.totalSales.toFixed(2)}</span>
-              {dashboardDeptTab === 'ALL' && (
-                <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-[#1BA8E6]">GST: ₹{selectedMonthData.gstSales.toFixed(0)}</span>
-                  <span className="text-amber-600">Expense: ₹{selectedMonthData.expenseSales.toFixed(0)}</span>
-                </div>
-              )}
             </div>
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
               <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Purchase Price of Sold Stock</span>
               <span className="text-xl font-black text-amber-600 font-mono block">₹{selectedMonthData.soldStockCost.toFixed(2)}</span>
-              {dashboardDeptTab === 'ALL' && (
-                <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-[#1BA8E6]">GST: ₹{selectedMonthData.reStockCost.toFixed(0)}</span>
-                  <span className="text-amber-600">Expense: ₹{selectedMonthData.phdStockCost.toFixed(0)}</span>
-                </div>
-              )}
             </div>
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
               <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Month Profit</span>
               <span className="text-xl font-black text-[#1BA8E6] font-mono block">₹{selectedMonthData.monthProfit.toFixed(2)}</span>
-              {dashboardDeptTab === 'ALL' && (
-                <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-[#1BA8E6]">GST: ₹{selectedMonthData.reProfit.toFixed(0)}</span>
-                  <span className="text-amber-600">Expense: ₹{selectedMonthData.phdProfit.toFixed(0)}</span>
-                </div>
-              )}
             </div>
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
               <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Month Outstanding Dues</span>
               <span className="text-xl font-black text-rose-600 font-mono block">₹{selectedMonthData.outstandingDues.toFixed(2)}</span>
-              {dashboardDeptTab === 'ALL' && (
-                <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-[#1BA8E6]">GST: ₹{selectedMonthData.gstDues.toFixed(0)}</span>
-                  <span className="text-amber-600">Expense: ₹{selectedMonthData.expenseDues.toFixed(0)}</span>
-                </div>
-              )}
             </div>
             <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
               <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Month Revenue</span>
               <span className="text-xl font-black text-emerald-600 font-mono block">₹{selectedMonthData.monthRevenue.toFixed(2)}</span>
-              {dashboardDeptTab === 'ALL' && (
-                <div className="pt-1.5 border-t border-zinc-100 flex justify-between text-[10px] font-bold">
-                  <span className="text-[#1BA8E6]">GST: ₹{selectedMonthData.reRevenue.toFixed(0)}</span>
-                  <span className="text-amber-600">Expense: ₹{selectedMonthData.phdRevenue.toFixed(0)}</span>
-                </div>
-              )}
             </div>
           </div>
 
@@ -3073,43 +2969,6 @@ function AdminDashboard() {
                 />
               </div>
 
-              {/* Department Tab Switcher */}
-              <div className="flex bg-zinc-100 p-0.5 rounded-lg shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setSalesDeptTab('ALL')}
-                  className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
-                    salesDeptTab === 'ALL'
-                      ? 'bg-[#0B2747] text-white shadow-xs'
-                      : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
-                  }`}
-                >
-                  All
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSalesDeptTab('GST')}
-                  className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
-                    salesDeptTab === 'GST'
-                      ? 'bg-[#0B2747] text-white shadow-xs'
-                      : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
-                  }`}
-                >
-                  GST
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSalesDeptTab('Expense')}
-                  className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
-                    salesDeptTab === 'Expense'
-                      ? 'bg-[#0B2747] text-white shadow-xs'
-                      : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
-                  }`}
-                >
-                  Expense
-                </button>
-              </div>
-
               {/* Type Filter Selector (All / Sales / Returns) */}
               <div className="flex border border-zinc-200/80 rounded-lg p-0.5 bg-zinc-100 items-center shrink-0">
                 <button
@@ -3264,7 +3123,6 @@ function AdminDashboard() {
                             ) : group.items.length === 1 ? (
                               <div>
                                 <div className="font-bold text-zinc-900">{group.items[0].product?.name || 'Product'}</div>
-                                <div className="text-[10px] text-zinc-400 font-mono">({group.items[0].product?.productFrom})</div>
                               </div>
                             ) : (
                               <div className="space-y-1">
@@ -3281,7 +3139,6 @@ function AdminDashboard() {
                                   {group.items.map((item: any) => (
                                     <div key={item.id} className="text-xs">
                                       <span className="font-bold text-zinc-800">{item.product?.name || 'Product'}</span>
-                                      <span className="text-[10px] font-mono text-zinc-400 ml-1">({item.product?.productFrom})</span>
                                       <span className="text-[11px] font-semibold text-zinc-500 ml-1.5">({item.quantity} {item.product?.unit || 'mtr'}s)</span>
                                     </div>
                                   ))}
@@ -3510,8 +3367,6 @@ function AdminDashboard() {
                         <tr>
                           <th className="px-3 py-2 text-left">Customer Name</th>
                           <th className="px-3 py-2 text-center">Outstanding Bills</th>
-                          <th className="px-3 py-2 text-right">GST Due</th>
-                          <th className="px-3 py-2 text-right">Expense Due</th>
                           <th className="px-3 py-2 text-right">Total Due Payment</th>
                           <th className="px-3 py-2 text-center">Allowed Terms Limit</th>
                           <th className="px-3 py-2 text-center">Credit Status</th>
@@ -3561,7 +3416,7 @@ function AdminDashboard() {
                           if (sortedSummary.length === 0) {
                             return (
                               <tr>
-                                <td colSpan={8} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                                <td colSpan={6} className="px-6 py-12 text-center text-zinc-500 font-semibold">
                                   No customer records match the search lookup.
                                 </td>
                               </tr>
@@ -3588,12 +3443,6 @@ function AdminDashboard() {
                                 <span className={`font-semibold ${pendingCount > 0 ? 'text-zinc-900 font-bold' : 'text-zinc-400'}`}>
                                   {pendingCount}
                                 </span>
-                              </td>
-                              <td className="px-3 py-2 text-right font-mono text-xs text-indigo-700 font-bold">
-                                {formatCurrency(gstDue)}
-                              </td>
-                              <td className="px-3 py-2 text-right font-mono text-xs text-teal-700 font-bold">
-                                {formatCurrency(expenseDue)}
                               </td>
                               <td className="px-3 py-2 text-right font-bold font-mono text-xs text-zinc-900 font-bold">
                                 {formatCurrency(totalDue)}
@@ -3746,24 +3595,6 @@ function AdminDashboard() {
                 <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col lg:flex-row gap-4 items-center justify-between">
                   {/* Left: filters */}
                   <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-                    
-                    {/* Department Tabs */}
-                    <div className="flex bg-zinc-100 p-1 rounded-xl items-center border border-zinc-200 shadow-inner">
-                      {['ALL', 'GST', 'Expense'].map((tab) => (
-                        <button
-                          key={tab}
-                          onClick={() => setLedgerDeptTab(tab as any)}
-                          className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                            ledgerDeptTab === tab
-                              ? 'bg-white text-zinc-900 shadow-sm border-b border-zinc-200'
-                              : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-200/50'
-                          }`}
-                        >
-                          {tab === 'ALL' ? 'All Bills' : tab}
-                        </button>
-                      ))}
-                    </div>
-
                     <div className="relative flex-1 md:flex-initial">
                       <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
                         <FiSearch className="h-4 w-4" />
@@ -3930,9 +3761,6 @@ function AdminDashboard() {
                                 ) : group.items.length === 1 ? (
                                   <div>
                                     <div className="font-bold text-zinc-900">{group.items[0].product?.name || 'Product'}</div>
-                                    <span className="inline-flex px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-zinc-100 text-zinc-500 mt-0.5 border border-zinc-200/50">
-                                      {group.items[0].product?.productFrom}
-                                    </span>
                                   </div>
                                 ) : (
                                   <div className="space-y-1">
@@ -3945,7 +3773,6 @@ function AdminDashboard() {
                                       {group.items.map((item: any) => (
                                         <div key={item.id} className="text-xs">
                                           <span className="font-bold text-zinc-800">{item.product?.name || 'Product'}</span>
-                                          <span className="text-[10px] font-mono text-zinc-400 ml-1">({item.product?.productFrom})</span>
                                           <span className="text-[11px] font-semibold text-zinc-500 ml-1.5">({item.quantity} {item.product?.unit || 'mtr'}s)</span>
                                         </div>
                                       ))}
@@ -4187,7 +4014,7 @@ function AdminDashboard() {
                 <button
                   onClick={() => {
                     setEditingClient(null);
-                    setClientForm({ name: '', mobileNumber: '', address: '', state: '', pincode: '', maxDueDays: 30 });
+                    setClientForm({ name: '', mobileNumber: '', address: '', state: '', pincode: '', gstNumber: '', maxDueDays: 30 });
                     setClientError('');
                     setClientSuccess('');
                     setIsClientModalOpen(true);
@@ -4265,6 +4092,7 @@ function AdminDashboard() {
                                     address: cust.address,
                                     state: cust.state,
                                     pincode: cust.pincode,
+                                    gstNumber: cust.gstNumber || '',
                                     maxDueDays: cust.maxDueDays,
                                   });
                                   setClientError('');
@@ -4318,43 +4146,6 @@ function AdminDashboard() {
                 <p className="text-xs text-zinc-400 mt-1">Manage price specs, shops (GST/Expense), and stock levels.</p>
               </div>
               <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-                {/* GST / Expense Product Catalog Tab Selector */}
-                <div className="flex bg-zinc-100 p-1 rounded-xl">
-                  <button
-                    type="button"
-                    onClick={() => setProductDeptTab('ALL')}
-                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      productDeptTab === 'ALL'
-                        ? 'bg-[#0B2747] text-white shadow-sm'
-                        : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
-                    }`}
-                  >
-                    All
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setProductDeptTab('GST')}
-                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      productDeptTab === 'GST'
-                        ? 'bg-[#0B2747] text-white shadow-sm'
-                        : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
-                    }`}
-                  >
-                    GST
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setProductDeptTab('Expense')}
-                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      productDeptTab === 'Expense'
-                        ? 'bg-[#0B2747] text-white shadow-sm'
-                        : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
-                    }`}
-                  >
-                    Expense
-                  </button>
-                </div>
-
                 <div className="relative flex-1 sm:flex-initial">
                   <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-zinc-400">
                     <FiSearch className="h-4 w-4" />
@@ -4419,7 +4210,6 @@ function AdminDashboard() {
                       <th className="px-3 py-2 text-right">Purchase Price</th>
                       <th className="px-3 py-2 text-right">Selling Price</th>
                       <th className="px-3 py-2 text-center">GST</th>
-                      <th className="px-3 py-2">Company</th>
                       <th className="px-3 py-2 text-center">Available Stock</th>
                       <th className="px-3 py-2 text-right">Actions</th>
                     </tr>
@@ -4440,7 +4230,7 @@ function AdminDashboard() {
                       if (filtered.length === 0) {
                         return (
                           <tr>
-                            <td colSpan={8} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                            <td colSpan={7} className="px-6 py-12 text-center text-zinc-500 font-semibold">
                               No products matching search layout.
                             </td>
                           </tr>
@@ -4453,18 +4243,7 @@ function AdminDashboard() {
                           <td className="px-3 py-2 font-bold text-zinc-900">{prod.name}</td>
                           <td className="px-3 py-2 text-right font-mono text-zinc-800 text-xs">₹{prod.purchasePrice.toFixed(2)}</td>
                           <td className="px-3 py-2 text-right font-mono text-zinc-800 text-xs">₹{(prod.sellingPrice || 0).toFixed(2)}</td>
-                          <td className="px-3 py-2 text-center font-mono text-zinc-800 text-xs">{prod.productFrom === 'Expense' ? '-' : `${prod.gstRate ?? 18}%`}</td>
-                          <td className="px-3 py-2">
-                            <span
-                              className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
-                                prod.productFrom === 'GST'
-                                  ? 'bg-blue-100 text-blue-800 border-blue-200'
-                                  : 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                              }`}
-                            >
-                              {prod.productFrom}
-                            </span>
-                          </td>
+                          <td className="px-3 py-2 text-center font-mono text-zinc-800 text-xs">{`${prod.gstRate ?? 18}%`}</td>
                           <td className={`px-3 py-2 text-center font-mono font-bold text-xs ${prod.inventory <= 5 ? 'text-rose-600' : 'text-zinc-600'}`}>
                             {prod.inventory} {prod.unit}s
                           </td>
@@ -4659,38 +4438,6 @@ function AdminDashboard() {
                 <p className="text-xs text-zinc-400 mt-1">
                   {editingPurchase ? 'Modify details of recorded stock purchase.' : 'Record a supplier purchase to add quantities into stock.'}
                 </p>
-              </div>
-
-              {/* GST / Expense Form Tab Selector */}
-              <div className="flex bg-zinc-100 p-1 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPurchaseDept('GST');
-                    setPurchaseItems(prev => prev.map(item => ({ ...item, productId: '', productSearch: '' })));
-                  }}
-                  className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    purchaseDept === 'GST'
-                      ? 'bg-[#0B2747] text-white shadow-sm'
-                      : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
-                  }`}
-                >
-                  GST
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPurchaseDept('Expense');
-                    setPurchaseItems(prev => prev.map(item => ({ ...item, productId: '', productSearch: '' })));
-                  }}
-                  className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    purchaseDept === 'Expense'
-                      ? 'bg-[#0B2747] text-white shadow-sm'
-                      : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
-                  }`}
-                >
-                  Expense
-                </button>
               </div>
 
               {purchaseError && (
@@ -5278,43 +5025,6 @@ function AdminDashboard() {
                       onChange={(e) => setPurchaseSearchQuery(e.target.value)}
                       className="pl-9 pr-4 py-1.5 border border-zinc-200 rounded-xl text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors text-zinc-800 bg-white placeholder-zinc-400 font-medium"
                     />
-                  </div>
-
-                  {/* GST / Expense Table Tab Selector */}
-                  <div className="flex bg-zinc-100 p-0.5 rounded-xl border border-zinc-200/60">
-                    <button
-                      type="button"
-                      onClick={() => setPurchaseTableDept('ALL')}
-                      className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                        purchaseTableDept === 'ALL'
-                          ? 'bg-[#0B2747] text-white shadow-xs'
-                          : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
-                      }`}
-                    >
-                      All
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPurchaseTableDept('GST')}
-                      className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                        purchaseTableDept === 'GST'
-                          ? 'bg-[#0B2747] text-white shadow-xs'
-                          : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
-                      }`}
-                    >
-                      GST
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPurchaseTableDept('Expense')}
-                      className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                        purchaseTableDept === 'Expense'
-                          ? 'bg-[#0B2747] text-white shadow-xs'
-                          : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950'
-                      }`}
-                    >
-                      Expense
-                    </button>
                   </div>
 
                   {/* Purchases vs Returns Filter */}
@@ -6352,6 +6062,20 @@ function AdminDashboard() {
                 </div>
               </div>
 
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  GST Number <span className="text-zinc-400 font-normal">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={clientForm.gstNumber}
+                  onChange={(e) => setClientForm({ ...clientForm, gstNumber: e.target.value.toUpperCase() })}
+                  placeholder="e.g. 24AGWPD0844K1Z7"
+                  maxLength={15}
+                  className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono uppercase bg-white"
+                />
+              </div>
+
               <div className="pt-4 flex space-x-3 justify-end">
                 <button
                   type="button"
@@ -6400,28 +6124,6 @@ function AdminDashboard() {
                   {productError}
                 </div>
               )}
-
-              <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Select Company
-                  </label>
-                  <select
-                    value={productForm.productFrom}
-                    onChange={(e) => {
-                      const dept = e.target.value as 'GST' | 'Expense';
-                      setProductForm({
-                        ...productForm,
-                        productFrom: dept,
-                        gstRate: dept === 'Expense' ? 0 : (productForm.gstRate || 18),
-                      });
-                    }}
-                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-semibold text-zinc-700 bg-white"
-                    required
-                  >
-                    <option value="GST">GST</option>
-                    <option value="Expense">Expense</option>
-                  </select>
-                </div>
 
 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
@@ -6508,7 +6210,7 @@ function AdminDashboard() {
                 </div>
               </div>
 
-              <div className={productForm.productFrom === 'Expense' ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-2 gap-4'}>
+              <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     Selling Price (₹)
@@ -6528,22 +6230,20 @@ function AdminDashboard() {
                     required
                   />
                 </div>
-                {productForm.productFrom !== 'Expense' && (
-                  <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                      GST Percentage
-                    </label>
-                    <select
-                      value={productForm.gstRate}
-                      onChange={(e) => setProductForm({ ...productForm, gstRate: Number(e.target.value) })}
-                      className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-semibold text-zinc-700 bg-white"
-                      required
-                    >
-                      <option value={5}>5%</option>
-                      <option value={18}>18%</option>
-                    </select>
-                  </div>
-                )}
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    GST Percentage
+                  </label>
+                  <select
+                    value={productForm.gstRate}
+                    onChange={(e) => setProductForm({ ...productForm, gstRate: Number(e.target.value) })}
+                    className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-semibold text-zinc-700 bg-white"
+                    required
+                  >
+                    <option value={5}>5%</option>
+                    <option value={18}>18%</option>
+                  </select>
+                </div>
               </div>
 
               <div className="pt-4 flex space-x-3 justify-end">
@@ -6704,36 +6404,6 @@ function AdminDashboard() {
                   {paymentSuccess}
                 </div>
               )}
-
-              <div className="flex items-center space-x-2">
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 w-1/4">
-                  Department
-                </label>
-                <div className="flex bg-zinc-100 p-1 rounded-xl flex-1">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentForm({ ...paymentForm, department: 'GST' })}
-                    className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      paymentForm.department === 'GST'
-                        ? 'bg-[#0B2747] text-white shadow-sm'
-                        : 'text-zinc-700 hover:text-zinc-900'
-                    }`}
-                  >
-                    GST
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPaymentForm({ ...paymentForm, department: 'Expense' })}
-                    className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      paymentForm.department === 'Expense'
-                        ? 'bg-[#0B2747] text-white shadow-sm'
-                        : 'text-zinc-700 hover:text-zinc-900'
-                    }`}
-                  >
-                    Expense
-                  </button>
-                </div>
-              </div>
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
@@ -6915,43 +6585,7 @@ function AdminDashboard() {
                     <h5 className="text-xs font-bold text-zinc-800 uppercase tracking-wider">Transaction parameters</h5>
                   </div> */}
 
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
-                    {/* Dept Toggle */}
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                          Select Company
-                      </label>
-                      <div className="flex border border-zinc-200 rounded-xl p-1 bg-white h-10 items-center">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setBillingDept('GST');
-                            setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
-                          }}
-                          className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                            billingDept === 'GST'
-                              ? 'bg-[#0B2747] text-white shadow-sm'
-                              : 'text-zinc-700 hover:text-zinc-900'
-                          }`}
-                        >
-                          GST
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setBillingDept('Expense');
-                            setBillingItems([{ id: '1', productId: '', quantity: 1, extraCharges: 0, amount: 0, discount: 0 }]);
-                          }}
-                          className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                            billingDept === 'Expense'
-                              ? 'bg-[#0B2747] text-white shadow-sm'
-                              : 'text-zinc-700 hover:text-zinc-900'
-                          }`}
-                        >
-                          Expense
-                        </button>
-                      </div>
-                    </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
 
                     {/* Date */}
                     <div>
@@ -7910,28 +7544,6 @@ function AdminDashboard() {
                 </div>
               )}
 
-              {/* Department Selector */}
-              <div className="flex bg-zinc-100 p-1 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => setPurchaseDept('GST')}
-                  className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    purchaseDept === 'GST' ? 'bg-[#0B2747] text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
-                  }`}
-                >
-                  GST Department
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPurchaseDept('Expense')}
-                  className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    purchaseDept === 'Expense' ? 'bg-[#0B2747] text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
-                  }`}
-                >
-                  Expense Department
-                </button>
-              </div>
-
               {/* Date & Vendor */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -8430,20 +8042,6 @@ function AdminDashboard() {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Company (GST / Expense)
-                  </label>
-                  <select
-                    value={bulkForm.department}
-                    onChange={(e) => setBulkForm({ ...bulkForm, department: e.target.value as 'GST' | 'Expense' })}
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-xl text-sm font-semibold text-zinc-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors cursor-pointer"
-                    required
-                  >
-                    <option value="GST">GST</option>
-                    <option value="Expense">Expense</option>
-                  </select>
-                </div>
               </div>
 
               {/* Total Amount of Month Sale & Total Received Amount */}
@@ -8565,36 +8163,6 @@ function AdminDashboard() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">
-                  Department
-                </label>
-                <div className="flex bg-zinc-100 p-1 rounded-xl">
-                  <button
-                    type="button"
-                    onClick={() => setEditPaymentForm({ ...editPaymentForm, department: 'GST' })}
-                    className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      editPaymentForm.department === 'GST'
-                        ? 'bg-[#0B2747] text-white shadow-sm'
-                        : 'text-zinc-700 hover:text-zinc-900'
-                    }`}
-                  >
-                    GST
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditPaymentForm({ ...editPaymentForm, department: 'Expense' })}
-                    className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                      editPaymentForm.department === 'Expense'
-                        ? 'bg-[#0B2747] text-white shadow-sm'
-                        : 'text-zinc-700 hover:text-zinc-900'
-                    }`}
-                  >
-                    Expense
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-1">
                   Summary / Details
                 </label>
                 <textarea
@@ -8642,7 +8210,6 @@ function AdminDashboard() {
         }}
         clients={clients || []}
         products={products || []}
-        defaultDept={salesDeptTab !== 'ALL' ? salesDeptTab : 'GST'}
       />
 
       {/* Purchase Return (Credit Note) Modal */}
@@ -8659,7 +8226,6 @@ function AdminDashboard() {
         products={products || []}
         initialVendorId={selectedVendorForDetail?.id}
         purchases={purchases || []}
-        defaultDept={purchaseDept || 'GST'}
       />
     </DashboardShell>
   );

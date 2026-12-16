@@ -22,12 +22,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const { clientId, amount, date, summary, department, targetBillNumber } = await req.json();
+    const { clientId, amount, date, summary, targetBillNumber } = await req.json();
+    const department = 'GST';
     const paymentAmount = Number(amount);
 
-    if (!clientId || isNaN(paymentAmount) || paymentAmount <= 0 || !department) {
+    if (!clientId || isNaN(paymentAmount) || paymentAmount <= 0) {
       return NextResponse.json(
-        { error: 'Valid Client ID, positive payment amount, and department are required' },
+        { error: 'Valid Client ID and positive payment amount are required' },
         { status: 400 }
       );
     }

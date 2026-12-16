@@ -20,7 +20,6 @@ interface PurchaseReturnModalProps {
   vendors: any[];
   products: any[];
   initialVendorId?: string | number | null;
-  defaultDept?: 'GST' | 'Expense';
   purchases?: any[];
 }
 
@@ -31,10 +30,8 @@ export default function PurchaseReturnModal({
   vendors = [],
   products = [],
   initialVendorId = null,
-  defaultDept = 'GST',
   purchases = [],
 }: PurchaseReturnModalProps) {
-  const [returnDept, setReturnDept] = useState<'GST' | 'Expense'>(defaultDept);
   const [selectedDate, setSelectedDate] = useState<string>(getTodayDateString());
   const [vendorId, setVendorId] = useState<string>('');
   const [vendorSearchTerm, setVendorSearchTerm] = useState<string>('');
@@ -100,12 +97,12 @@ export default function PurchaseReturnModal({
   };
 
   const filteredProducts = useMemo(() => {
-    return (products?.filter((p) => p.productFrom === returnDept) || []).sort((a, b) => {
+    return (products || []).slice().sort((a, b) => {
       const nameComp = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
       if (nameComp !== 0) return nameComp;
       return a.hsnCode.localeCompare(b.hsnCode, undefined, { numeric: true, sensitivity: 'base' });
     });
-  }, [products, returnDept]);
+  }, [products]);
 
   const filteredVendors = useMemo(() => {
     if (!vendorSearchTerm) return vendors;
@@ -220,7 +217,7 @@ export default function PurchaseReturnModal({
         creditNoteNumber: creditNoteNumber.trim(),
         originalBillNumber: originalBillNumber.trim() || undefined,
         vendorId: Number(vendorId),
-        department: returnDept,
+        department: 'GST',
         date: selectedDate,
         items: validItems.map((item) => {
           const prod = products?.find((p) => p.id === Number(item.productId));
@@ -290,41 +287,8 @@ export default function PurchaseReturnModal({
             </div>
           )}
 
-          {/* Department Selector & Date */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {/* Department */}
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">
-                Department
-              </label>
-              <div className="flex bg-zinc-100 p-0.5 rounded-xl border border-zinc-200/60">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReturnDept('GST');
-                    setReturnItems((prev) => prev.map((item) => ({ ...item, productId: '' })));
-                  }}
-                  className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    returnDept === 'GST' ? 'bg-[#0B2747] text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
-                  }`}
-                >
-                  GST
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReturnDept('Expense');
-                    setReturnItems((prev) => prev.map((item) => ({ ...item, productId: '' })));
-                  }}
-                  className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                    returnDept === 'Expense' ? 'bg-[#0B2747] text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950'
-                  }`}
-                >
-                  Expense
-                </button>
-              </div>
-            </div>
-
+          {/* Return Date & Original Bill Reference */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* Date */}
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">
@@ -577,7 +541,7 @@ export default function PurchaseReturnModal({
                                 if (matchingProducts.length === 0) {
                                   return (
                                     <div className="px-3 py-3 text-xs text-zinc-400 text-center">
-                                      No matching products found in {returnDept} department
+                                      No matching products found
                                     </div>
                                   );
                                 }

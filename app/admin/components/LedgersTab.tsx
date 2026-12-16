@@ -51,7 +51,6 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
   // Form states
   const [type, setType] = useState<'CREDIT' | 'DEBIT'>('CREDIT');
   const [paymentType, setPaymentType] = useState<'Cash' | 'Bank Transfer' | 'UPI'>('Cash');
-  const [department, setDepartment] = useState<'GST' | 'Expense'>('GST');
   const [clientId, setClientId] = useState<string>('');
   const [amount, setAmount] = useState<string>('');
   const [date, setDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
@@ -120,7 +119,7 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
       type,
       clientId: Number(clientId),
       amount: val,
-      department,
+      department: 'GST',
       date,
       summary: finalSummary,
     });
@@ -318,35 +317,6 @@ export default function LedgersTab({ clients = [] }: LedgersTabProps) {
                   >
                     <FiArrowUpRight className="h-3.5 w-3.5" />
                     <span>DEBIT (Charge/Adjust)</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Department Select */}
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-zinc-450 uppercase tracking-wider block">Department</label>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setDepartment('GST')}
-                    className={`py-2 px-3 text-xs font-bold rounded-xl border transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
-                      department === 'GST'
-                        ? 'bg-[#0B2747] text-white border-zinc-900 ring-2 ring-zinc-500/10'
-                        : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50'
-                    }`}
-                  >
-                    <span>GST</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDepartment('Expense')}
-                    className={`py-2 px-3 text-xs font-bold rounded-xl border transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
-                      department === 'Expense'
-                        ? 'bg-[#0B2747] text-white border-zinc-900 ring-2 ring-zinc-500/10'
-                        : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50'
-                    }`}
-                  >
-                    <span>Expense</span>
                   </button>
                 </div>
               </div>

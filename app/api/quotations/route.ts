@@ -195,7 +195,7 @@ export async function POST(req: NextRequest) {
 
     const grandTotal = Math.max(0, subtotal - totalDiscount + extraCharges);
     const finalQuoteNumber = quoteNumber || `QT-${Date.now().toString().slice(-6)}`;
-    const finalDepartment = department === 'Expense' ? 'Expense' : 'GST';
+    const finalDepartment = 'GST';
 
     const db = prisma as any;
     let resultQuotation: any = null;

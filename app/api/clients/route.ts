@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { name, mobileNumber, address, state, pincode, maxDueDays } = await req.json();
+    const { name, mobileNumber, address, state, pincode, gstNumber, maxDueDays } = await req.json();
 
     if (!name || !mobileNumber || !address || !state || !pincode) {
       return NextResponse.json(
@@ -53,6 +53,7 @@ export async function POST(req: NextRequest) {
         address: toTitleCase(String(address).trim()),
         state: toTitleCase(String(state).trim()),
         pincode: String(pincode).trim(),
+        gstNumber: gstNumber && String(gstNumber).trim() ? String(gstNumber).trim().toUpperCase() : null,
         maxDueDays: maxDueDays ? Number(maxDueDays) : 30,
       },
     });
@@ -85,7 +86,7 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const { id, name, mobileNumber, address, state, pincode, maxDueDays } = await req.json();
+    const { id, name, mobileNumber, address, state, pincode, gstNumber, maxDueDays } = await req.json();
 
     if (!id || !name || !mobileNumber || !address || !state || !pincode) {
       return NextResponse.json({ error: 'All fields are required' }, { status: 400 });
@@ -106,6 +107,7 @@ export async function PUT(req: NextRequest) {
         address: toTitleCase(String(address).trim()),
         state: toTitleCase(String(state).trim()),
         pincode: String(pincode).trim(),
+        gstNumber: gstNumber && String(gstNumber).trim() ? String(gstNumber).trim().toUpperCase() : null,
         maxDueDays: Number(maxDueDays),
       },
     });

@@ -93,8 +93,6 @@ export async function exportOverallDuesReportExcel(
     'Mobile Number': string;
     'Address': string;
     'Outstanding Bills': number | string;
-    'GST Dept. Due (₹)': number | string;
-    'Expense Dept. Due (₹)': number | string;
     'Total Due Payment (₹)': number | string;
     'Allowed Terms Limit': string;
     'Credit Status': string;
@@ -107,7 +105,7 @@ export async function exportOverallDuesReportExcel(
 
   // Title Banner
   const titleRow = worksheet.addRow(['HETAL TRADING CO. — CUSTOMER ACCOUNTS OVERALL DUES REPORT']);
-  worksheet.mergeCells(1, 1, 1, 9);
+  worksheet.mergeCells(1, 1, 1, 7);
   titleRow.height = 36;
   const titleCell = titleRow.getCell(1);
   titleCell.font = { name: 'Calibri', size: 16, bold: true, color: { argb: 'FFFFFF' } };
@@ -116,7 +114,7 @@ export async function exportOverallDuesReportExcel(
 
   // Subtitle / Date
   const dateRow = worksheet.addRow([`Report Generated On: ${new Date().toLocaleString()}`]);
-  worksheet.mergeCells(2, 1, 2, 9);
+  worksheet.mergeCells(2, 1, 2, 7);
   dateRow.height = 22;
   const dateCell = dateRow.getCell(1);
   dateCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: '475569' } };
@@ -130,8 +128,6 @@ export async function exportOverallDuesReportExcel(
     'Mobile Number',
     'Address',
     'Outstanding Bills',
-    'GST Dept. Due (₹)',
-    'Expense Dept. Due (₹)',
     'Total Due Payment (₹)',
     'Allowed Terms Limit',
     'Credit Status',
@@ -155,8 +151,6 @@ export async function exportOverallDuesReportExcel(
       row['Mobile Number'],
       row['Address'],
       row['Outstanding Bills'],
-      row['GST Dept. Due (₹)'],
-      row['Expense Dept. Due (₹)'],
       row['Total Due Payment (₹)'],
       row['Allowed Terms Limit'],
       row['Credit Status'],
@@ -629,8 +623,8 @@ export async function exportInvoiceModalExcel(
   configureWorksheetPrintSetup(worksheet);
 
   // Title Banner
-  const titleRow = worksheet.addRow([`HETAL TRADING CO. — INVOICE #${billNumber} - ${department.toUpperCase()} COMPANY`]);
-  worksheet.mergeCells(1, 1, 1, 13);
+  const titleRow = worksheet.addRow([`HETAL TRADING CO. — INVOICE #${billNumber}`]);
+  worksheet.mergeCells(1, 1, 1, 12);
   titleRow.height = 36;
   const titleCell = titleRow.getCell(1);
   titleCell.font = { name: 'Calibri', size: 16, bold: true, color: { argb: 'FFFFFF' } };
@@ -659,7 +653,6 @@ export async function exportInvoiceModalExcel(
     'Customer Name',
     'Mobile',
     'Address',
-    'Department',
     'Product Name',
     'HSN Code',
     'Quantity',
@@ -686,7 +679,6 @@ export async function exportInvoiceModalExcel(
       client.name,
       client.mobileNumber,
       client.address || '-',
-      item.product.productFrom,
       item.product.name,
       item.product.hsn_code || '-',
       item.quantity,
@@ -788,12 +780,12 @@ export async function exportCustomerDuesToExcel(
   summaryList: Array<{
     client: any;
     pendingCount: number;
-    gstDue: number;
-    expenseDue: number;
+    gstDue?: number;
+    expenseDue?: number;
     totalDue: number;
     hasOverdue: boolean;
   }>,
-  departmentFilter: string = 'ALL',
+  _departmentFilter: string = 'ALL',
   filename: string = `Customer_Due_Payment_Data_${new Date().toISOString().slice(0, 10)}.xlsx`
 ) {
   const workbook = new ExcelJS.Workbook();
@@ -811,19 +803,18 @@ export async function exportCustomerDuesToExcel(
   // Header Banner
   const titleRow = worksheet.addRow(['HETAL TRADING CO. — CUSTOMER ACCOUNTS DUES REPORT']);
   titleRow.height = 36;
-  worksheet.mergeCells('A1:I1');
+  worksheet.mergeCells('A1:G1');
   const titleCell = titleRow.getCell(1);
   titleCell.font = { name: 'Calibri', size: 16, bold: true, color: { argb: 'FFFFFF' } };
   titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '1E1B4B' } };
   titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
 
   // Subtitle Metadata
-  const shopStr = departmentFilter === 'ALL' ? 'ALL SHOPS' : `${departmentFilter} SHOP`;
   const subRow = worksheet.addRow([
-    `SHOP: ${shopStr}  |  Total Customers: ${summaryList.length}  |  Generated On: ${new Date().toLocaleString('en-IN')}`,
+    `Total Customers: ${summaryList.length}  |  Generated On: ${new Date().toLocaleString('en-IN')}`,
   ]);
   subRow.height = 20;
-  worksheet.mergeCells('A2:I2');
+  worksheet.mergeCells('A2:G2');
   const subCell = subRow.getCell(1);
   subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: '475569' } };
   subCell.alignment = { vertical: 'middle', horizontal: 'center' };
@@ -836,8 +827,6 @@ export async function exportCustomerDuesToExcel(
     'Customer Name',
     'Mobile Number',
     'Outstanding Bills',
-    'GST Dept Due (₹)',
-    'Expense Dept Due (₹)',
     'Total Due Payment (₹)',
     'Allowed Terms Limit',
     'Credit Status',
@@ -854,18 +843,12 @@ export async function exportCustomerDuesToExcel(
 
   headerRow.getCell(2).alignment = { vertical: 'middle', horizontal: 'left' };
   headerRow.getCell(5).alignment = { vertical: 'middle', horizontal: 'right' };
-  headerRow.getCell(6).alignment = { vertical: 'middle', horizontal: 'right' };
-  headerRow.getCell(7).alignment = { vertical: 'middle', horizontal: 'right' };
 
-  let totalGstDueSum = 0;
-  let totalExpenseDueSum = 0;
   let totalOverallDueSum = 0;
   let totalBillsCountSum = 0;
 
   // Data Rows
   summaryList.forEach((item, index) => {
-    totalGstDueSum += item.gstDue;
-    totalExpenseDueSum += item.expenseDue;
     totalOverallDueSum += item.totalDue;
     totalBillsCountSum += item.pendingCount;
 
@@ -876,8 +859,6 @@ export async function exportCustomerDuesToExcel(
       item.client.name,
       item.client.mobileNumber || '-',
       item.pendingCount,
-      item.gstDue,
-      item.expenseDue,
       item.totalDue,
       `${item.client.maxDueDays || 30} Days`,
       statusStr,
@@ -926,8 +907,6 @@ export async function exportCustomerDuesToExcel(
     'TOTAL OVERALL DUES',
     '',
     totalBillsCountSum,
-    totalGstDueSum,
-    totalExpenseDueSum,
     totalOverallDueSum,
     '',
     '',
@@ -943,7 +922,7 @@ export async function exportCustomerDuesToExcel(
       cell.alignment = { vertical: 'middle', horizontal: 'left' };
     } else if (colIndex === 4) {
       cell.alignment = { vertical: 'middle', horizontal: 'center' };
-    } else if ([5, 6, 7].includes(colIndex)) {
+    } else if (colIndex === 5) {
       cell.alignment = { vertical: 'middle', horizontal: 'right' };
       cell.numFmt = '₹#,##0';
     }
@@ -985,10 +964,10 @@ export async function exportProductsToExcel(
     sellingPrice?: number;
     gstRate?: number;
     unit?: string;
-    productFrom: string;
+    productFrom?: string;
     inventory: number;
   }>,
-  departmentFilter: string = 'ALL',
+  _departmentFilter: string = 'ALL',
   filename: string = `Products_Catalog_${new Date().toISOString().slice(0, 10)}.xlsx`
 ) {
   const workbook = new ExcelJS.Workbook();
@@ -1006,19 +985,18 @@ export async function exportProductsToExcel(
   // Title Banner
   const titleRow = worksheet.addRow(['HETAL TRADING CO. — PRODUCT INVENTORY & SPECIFICATIONS CATALOG']);
   titleRow.height = 36;
-  worksheet.mergeCells('A1:K1');
+  worksheet.mergeCells('A1:J1');
   const titleCell = titleRow.getCell(1);
   titleCell.font = { name: 'Calibri', size: 16, bold: true, color: { argb: 'FFFFFF' } };
   titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '1E1B4B' } };
   titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
 
   // Subtitle Metadata
-  const shopStr = departmentFilter === 'ALL' ? 'ALL SHOPS (GST & Expense)' : `${departmentFilter} SHOP`;
   const subRow = worksheet.addRow([
-    `SHOP / DEPARTMENT: ${shopStr}  |  Total Products: ${products.length}  |  Generated On: ${new Date().toLocaleString('en-IN')}`,
+    `Total Products: ${products.length}  |  Generated On: ${new Date().toLocaleString('en-IN')}`,
   ]);
   subRow.height = 20;
-  worksheet.mergeCells('A2:K2');
+  worksheet.mergeCells('A2:J2');
   const subCell = subRow.getCell(1);
   subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: '475569' } };
   subCell.alignment = { vertical: 'middle', horizontal: 'center' };
@@ -1030,7 +1008,6 @@ export async function exportProductsToExcel(
     'S.No.',
     'HSN Code',
     'Product Name',
-    'Company Shop',
     'Purchase Price (₹)',
     'Selling Price (₹)',
     'GST Rate (%)',
@@ -1073,7 +1050,6 @@ export async function exportProductsToExcel(
       index + 1,
       p.hsnCode,
       p.name,
-      p.productFrom,
       pPrice,
       sPrice,
       `${p.gstRate || 18}%`,
@@ -1128,7 +1104,6 @@ export async function exportProductsToExcel(
     `${products.length} Products`,
     '',
     '',
-    '',
     totalQtySum,
     '',
     totalAssetValueSum,
@@ -1143,9 +1118,9 @@ export async function exportProductsToExcel(
 
     if (colIndex === 3) {
       cell.alignment = { vertical: 'middle', horizontal: 'left' };
-    } else if (colIndex === 4 || colIndex === 8) {
+    } else if (colIndex === 4 || colIndex === 7) {
       cell.alignment = { vertical: 'middle', horizontal: 'center' };
-    } else if (colIndex === 10) {
+    } else if (colIndex === 9) {
       cell.alignment = { vertical: 'middle', horizontal: 'right' };
       cell.numFmt = '₹#,##0.00';
     }

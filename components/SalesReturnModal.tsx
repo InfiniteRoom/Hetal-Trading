@@ -18,7 +18,6 @@ interface SalesReturnModalProps {
   onSuccess: () => void;
   clients: any[];
   products: any[];
-  defaultDept?: 'GST' | 'Expense';
 }
 
 export default function SalesReturnModal({
@@ -27,9 +26,7 @@ export default function SalesReturnModal({
   onSuccess,
   clients = [],
   products = [],
-  defaultDept = 'GST',
 }: SalesReturnModalProps) {
-  const [returnDept, setReturnDept] = useState<'GST' | 'Expense'>(defaultDept);
   const [selectedDate, setSelectedDate] = useState<string>(getTodayDateString());
   const [billingClientId, setBillingClientId] = useState<string>('');
   const [clientSearchTerm, setClientSearchTerm] = useState<string>('');
@@ -75,12 +72,12 @@ export default function SalesReturnModal({
   };
 
   const filteredProducts = useMemo(() => {
-    return (products?.filter((p) => p.productFrom === returnDept) || []).sort((a, b) => {
+    return (products || []).slice().sort((a, b) => {
       const nameComp = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
       if (nameComp !== 0) return nameComp;
       return a.hsnCode.localeCompare(b.hsnCode, undefined, { numeric: true, sensitivity: 'base' });
     });
-  }, [products, returnDept]);
+  }, [products]);
 
   const totals = useMemo(() => {
     const sub = billingItems.reduce((acc, curr) => {
@@ -170,7 +167,7 @@ export default function SalesReturnModal({
         returnBillNumber,
         originalBillNumber: originalBillNumber.trim() || undefined,
         clientId: Number(billingClientId),
-        department: returnDept,
+        department: 'GST',
         date: selectedDate,
         extraCharges: Number(billExtraCharges) || 0,
         extraGstRate: Number(billExtraGstRate) || 18,
@@ -244,48 +241,7 @@ export default function SalesReturnModal({
 
             {/* Section 1: Transaction Params */}
             <div className="bg-zinc-50/30 p-5 rounded-2xl border border-zinc-200/50 space-y-5">
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-                {/* Dept Toggle */}
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
-                    Select Company
-                  </label>
-                  <div className="flex border border-zinc-200 rounded-xl p-1 bg-white h-10 items-center">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setReturnDept('GST');
-                        setBillingItems([
-                          { id: '1', productId: '', quantity: 1, sellingPrice: undefined, discountPercent: 0 },
-                        ]);
-                      }}
-                      className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                        returnDept === 'GST'
-                          ? 'bg-[#0B2747] text-white shadow-sm'
-                          : 'text-zinc-700 hover:text-zinc-900'
-                      }`}
-                    >
-                      GST
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setReturnDept('Expense');
-                        setBillingItems([
-                          { id: '1', productId: '', quantity: 1, sellingPrice: undefined, discountPercent: 0 },
-                        ]);
-                      }}
-                      className={`flex-1 text-center py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                        returnDept === 'Expense'
-                          ? 'bg-[#0B2747] text-white shadow-sm'
-                          : 'text-zinc-700 hover:text-zinc-900'
-                      }`}
-                    >
-                      Expense
-                    </button>
-                  </div>
-                </div>
-
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 {/* Entry Date */}
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
@@ -427,7 +383,7 @@ export default function SalesReturnModal({
                       const selectedProduct = products?.find((p) => p.id === Number(item.productId));
                       const serial = selectedProduct?.hsnCode || '-';
                       const unit = selectedProduct?.unit || 'mtr';
-                      const gstRate = (returnDept === 'Expense' || selectedProduct?.productFrom === 'Expense') ? 0 : (selectedProduct?.gstRate ?? 18);
+                      const gstRate = selectedProduct?.gstRate ?? 18;
                       const defaultPrice = selectedProduct
                         ? selectedProduct.sellingPrice || selectedProduct.purchasePrice || 0
                         : 0;
@@ -463,7 +419,7 @@ export default function SalesReturnModal({
                                   activeProductDropdownRowId === item.id
                                     ? productSearchTerms[item.id] ?? ''
                                     : selectedProduct
-                                    ? `${selectedProduct.name} (${selectedProduct.productFrom})`
+                                    ? selectedProduct.name
                                     : ''
                                 }
                                 onFocus={(e) => {

@@ -71,12 +71,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const { type, clientId, amount, date, summary, department } = await req.json();
+    const { type, clientId, amount, date, summary } = await req.json();
+    const department = 'GST';
     const ledgerAmount = Math.round(Number(amount));
 
-    if (!type || !clientId || isNaN(ledgerAmount) || ledgerAmount <= 0 || !department) {
+    if (!type || !clientId || isNaN(ledgerAmount) || ledgerAmount <= 0) {
       return NextResponse.json(
-        { error: 'Transaction type, valid Client ID, positive amount, and department are required' },
+        { error: 'Transaction type, valid Client ID, and positive amount are required' },
         { status: 400 }
       );
     }
@@ -225,7 +226,8 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden: Admin or Accountant access required' }, { status: 403 });
     }
 
-    const { id, amount, date, summary, department } = await req.json();
+    const { id, amount, date, summary } = await req.json();
+    const department = 'GST';
     const ledgerId = Number(id);
     const ledgerAmount = Math.round(Number(amount));
 

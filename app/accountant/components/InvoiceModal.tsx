@@ -22,6 +22,7 @@ interface SaleItem {
     address: string;
     state: string;
     pincode: string;
+    gstNumber?: string | null;
     maxDueDays: number;
   };
   product: {
@@ -68,14 +69,12 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
   const limitDays = client.maxDueDays || 30;
   const daysElapsed = firstSale.isPaid ? 0 : Math.max(0, totalDays - limitDays);
 
-  const isExpense = department === 'Expense';
-
   const handlePrint = () => {
     const itemRows = sales
       .map((item) => {
         const isItemBulk = item.billNumber.startsWith('BULK') || (item.product?.name || '').toLowerCase().includes('bulk');
         const sellingPrice = Math.round(item.product.sellingPrice || item.product.purchasePrice || 0);
-        const gstRate = isExpense ? 0 : (item.product.gstRate ?? 18);
+        const gstRate = item.product.gstRate ?? 18;
         const baseAmount = Math.round(sellingPrice * item.quantity);
         const rawTotal = Math.round(baseAmount + baseAmount * (gstRate / 100));
         const discount = Math.max(0, Math.round(rawTotal - item.amount));
@@ -85,7 +84,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
           return (
             '<tr>' +
             '<td><div style="font-weight:700;color:#111;">Bulk Monthly Sale</div></td>' +
-            (isExpense ? '' : '<td class="right">-</td>') +
+            '<td class="right">-</td>' +
             '<td class="right">-</td>' +
             '<td class="right">-</td>' +
             '<td class="right">-</td>' +
@@ -103,9 +102,9 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
         return (
           '<tr>' +
           '<td><div style="font-weight:700;color:#111;">' + item.product.name + '</div>' +
-          (isExpense ? '' : '<div style="font-size:10px;color:#888;">HSN: ' + item.product.hsnCode + '</div>') +
+          '<div style="font-size:10px;color:#888;">HSN: ' + item.product.hsnCode + '</div>' +
           '</td>' +
-          (isExpense ? '' : '<td class="right">' + gstRate + '%</td>') +
+          '<td class="right">' + gstRate + '%</td>' +
           '<td class="right" style="font-weight:700;">' + qtyDisplay + '</td>' +
           '<td class="right" style="color:#555;">\u20b9' + Math.round(baseAmount) + '</td>' +
           '<td class="right" style="color:#555;">\u20b9' + Math.round(rawTotal) + '</td>' +
@@ -118,36 +117,33 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       })
       .join('');
 
-    const headerHtml = isExpense
-      ? '<div class="header"><div class="header-row"><div class="brand-wrapper"><div class="brand-info"><h1>Expense</h1></div></div>' +
-        '<div class="meta-right"><div class="bill-no">Bill No: ' + billNumber + '</div><div class="bill-date">Date: ' + billDate + '</div></div></div></div>'
-      : '<div class="header">' +
-        '<div class="header-top-mantra">|| શ્રી આદિનાથાય નમઃ ||</div>' +
-        '<div class="header-row">' +
-        '<div class="header-left">' +
-        '<div class="brand-wrapper"><img src="' + window.location.origin + '/logo-icon.png" class="brand-logo" alt="Hetal Trading Co. Logo"/>' +
-        '<div class="brand-info"><h1>Hetal Trading Co.</h1><p>Paints &bull; Water Tanks &bull; Hardware</p></div></div>' +
-        '<div class="tax-invoice-label">Tax Invoice</div>' +
-        '<div class="gstin-label">GSTIN: 24AGWPD0844K127</div>' +
-        '</div>' +
-        '<div class="meta-right">' +
-        '<div class="bill-no">Bill No: ' + billNumber + '</div>' +
-        '<div class="bill-date">Date: ' + billDate + '</div>' +
-        '<div class="shop-mobile">Mo. No. : 9428480067, 8734021915</div>' +
-        '</div>' +
-        '</div>' +
-        '</div>';
+    const headerHtml =
+      '<div class="header">' +
+      '<div class="header-top-mantra">|| શ્રી આદિનાથાય નમઃ ||</div>' +
+      '<div class="header-row">' +
+      '<div class="header-left">' +
+      '<div class="brand-wrapper"><img src="' + window.location.origin + '/logo-icon.png" class="brand-logo" alt="Hetal Trading Co. Logo"/>' +
+      '<div class="brand-info"><h1>Hetal Trading Co.</h1><p>Paints &bull; Water Tanks &bull; Hardware</p></div></div>' +
+      '<div class="tax-invoice-label">Tax Invoice</div>' +
+      '<div class="gstin-label">GSTIN: 24AGWPD0844K127</div>' +
+      '</div>' +
+      '<div class="meta-right">' +
+      '<div class="bill-no">Bill No: ' + billNumber + '</div>' +
+      '<div class="bill-date">Date: ' + billDate + '</div>' +
+      '<div class="shop-mobile">Mo. No. : 9428480067, 8734021915</div>' +
+      '</div>' +
+      '</div>' +
+      '</div>';
 
-    const footerHtml = isExpense
-      ? '<div class="footer">Expense \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '</div>'
-      : '<div class="footer">Hetal Trading Co. \u00b7 Paints \u2022 Water Tanks \u2022 Hardware \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '</div>';
+    const footerHtml =
+      '<div class="footer">Hetal Trading Co. \u00b7 Paints \u2022 Water Tanks \u2022 Hardware \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '</div>';
 
     const printWindow = window.open('', '_blank', 'width=900,height=750');
     if (!printWindow) return;
 
     printWindow.document.write(
       '<!DOCTYPE html><html><head><meta charset="utf-8"/>' +
-      '<title>' + (isExpense ? 'Expense - ' : 'Invoice - ') + billNumber + '</title>' +
+      '<title>Invoice - ' + billNumber + '</title>' +
       '<style>' +
       '* { box-sizing:border-box;margin:0;padding:0; }' +
       '@page { size: A4 portrait; margin: 0; }' +
@@ -186,9 +182,9 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '.footer { margin-top:14px;padding-top:8px;border-top:1px solid #e5e7eb;text-align:center;font-size:9.5px;color:#9ca3af;font-weight:600; }' +
       '</style></head><body>' +
       headerHtml +
-      '<div class="client-box"><div><div class="client-label">Billed To:<\/div><div class="client-name">' + client.name + '<\/div><div class="client-addr">' + client.address + '<\/div><div class="client-addr">' + client.state + ' - ' + client.pincode + '<\/div><\/div>' +
+      '<div class="client-box"><div><div class="client-label">Billed To:<\/div><div class="client-name">' + client.name + '<\/div><div class="client-addr">' + client.address + '<\/div><div class="client-addr">' + client.state + ' - ' + client.pincode + '<\/div>' + (client.gstNumber ? '<div class="client-addr"><strong>GSTIN:<\/strong> ' + client.gstNumber + '<\/div>' : '') + '<\/div>' +
       '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p><p><strong>Max Due Cycle:<\/strong> ' + client.maxDueDays + ' Days<\/p><p style="color:#dc2626;font-weight:700;"><strong>Days Elapsed:<\/strong> ' + daysElapsed + ' Days<\/p><\/div><\/div>' +
-      '<table><thead><tr><th style="width:' + (isExpense ? '24%' : '22%') + ';">Product Name' + (isExpense ? '' : ' / HSN Code') + '<\/th>' + (isExpense ? '' : '<th class="right" style="width:7%;">GST %<\/th>') + '<th class="right" style="width:' + (isExpense ? '11%' : '10%') + ';">Qty<\/th><th class="right" style="width:' + (isExpense ? '11%' : '10%') + ';">Amount<\/th><th class="right" style="width:' + (isExpense ? '11%' : '10%') + ';">Raw Total<\/th><th class="right" style="width:' + (isExpense ? '10%' : '9%') + ';">Discount<\/th><th class="right" style="width:' + (isExpense ? '12%' : '11%') + ';">Disc. Total<\/th><th class="right" style="width:' + (isExpense ? '10%' : '10%') + ';">Extra<\/th><th class="right" style="width:' + (isExpense ? '11%' : '11%') + ';">Row Total<\/th><\/tr><\/thead>' +
+      '<table><thead><tr><th style="width:22%;">Product Name / HSN Code<\/th><th class="right" style="width:7%;">GST %<\/th><th class="right" style="width:10%;">Qty<\/th><th class="right" style="width:10%;">Amount<\/th><th class="right" style="width:10%;">Raw Total<\/th><th class="right" style="width:9%;">Discount<\/th><th class="right" style="width:11%;">Disc. Total<\/th><th class="right" style="width:10%;">Extra<\/th><th class="right" style="width:11%;">Row Total<\/th><\/tr><\/thead>' +
       '<tbody>' + itemRows + '<\/tbody><\/table>' +
       '<div class="totals"><div class="totals-box">' +
       '<div class="totals-row"><span>Subtotal:<\/span><span>\u20b9' + formatAmount(subtotal) + '<\/span><\/div>' +
@@ -238,38 +234,26 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-900/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
         <div className="p-6 border-b border-zinc-200 bg-zinc-50">
-          {!isExpense && (
-            <div className="text-center text-xs font-bold text-[#0B2747] mb-3">
-              || શ્રી આદિનાથાય નમઃ ||
-            </div>
-          )}
+          <div className="text-center text-xs font-bold text-[#0B2747] mb-3">
+            || શ્રી આદિનાથાય નમઃ ||
+          </div>
           <div className="flex justify-between items-start gap-4">
             <div className="flex items-start space-x-3">
-              {!isExpense && (
-                <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-10 w-10 rounded-xl border border-zinc-200 bg-white p-0.5 object-contain shadow-xs flex-shrink-0" />
-              )}
+              <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-10 w-10 rounded-xl border border-zinc-200 bg-white p-0.5 object-contain shadow-xs flex-shrink-0" />
               <div>
-                <h2 className="text-xl font-bold text-zinc-900">
-                  {isExpense ? `Expense • Bill #${billNumber}` : 'Hetal Trading Co.'}
-                </h2>
-                {!isExpense ? (
-                  <div className="mt-1 space-y-0.5">
-                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#0B2747]">Tax Invoice</div>
-                    <div className="text-xs font-semibold text-zinc-700">GSTIN: 24AGWPD0844K127</div>
-                  </div>
-                ) : (
-                  <p className="text-xs text-zinc-500 mt-1">Generated on {billDate}</p>
-                )}
+                <h2 className="text-xl font-bold text-zinc-900">Hetal Trading Co.</h2>
+                <div className="mt-1 space-y-0.5">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#0B2747]">Tax Invoice</div>
+                  <div className="text-xs font-semibold text-zinc-700">GSTIN: 24AGWPD0844K127</div>
+                </div>
               </div>
             </div>
             <div className="flex items-start gap-4">
-              {!isExpense && (
-                <div className="text-right text-xs">
-                  <div className="font-bold text-zinc-900">Bill No: {billNumber}</div>
-                  <div className="text-zinc-500">Date: {billDate}</div>
-                  <div className="font-medium text-zinc-700">Mo. No. : 9428480067, 8734021915</div>
-                </div>
-              )}
+              <div className="text-right text-xs">
+                <div className="font-bold text-zinc-900">Bill No: {billNumber}</div>
+                <div className="text-zinc-500">Date: {billDate}</div>
+                <div className="font-medium text-zinc-700">Mo. No. : 9428480067, 8734021915</div>
+              </div>
               <button onClick={onClose} className="p-2 text-zinc-400 hover:text-zinc-600 rounded-xl hover:bg-zinc-200/50 transition-colors">
                 <FiX className="h-5 w-5" />
               </button>
@@ -283,6 +267,9 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
               <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Customer Details</div>
               <div className="text-base font-bold text-zinc-900 mt-0.5">{client.name}</div>
               <div className="text-xs text-zinc-600">{client.address}, {client.state} - {client.pincode}</div>
+              {client.gstNumber && (
+                <div className="text-xs font-semibold text-zinc-700 mt-0.5 font-mono">GSTIN: {client.gstNumber}</div>
+              )}
             </div>
             <div className="text-right text-xs text-zinc-600 space-y-1">
               <div><strong className="text-zinc-800">Mobile:</strong> {client.mobileNumber}</div>

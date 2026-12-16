@@ -74,8 +74,8 @@ export async function GET(req: NextRequest) {
 
     const filter: any = {};
 
-    if (departmentParam === 'GST' || departmentParam === 'Expense') {
-      filter.department = departmentParam as Department;
+    if (departmentParam === 'GST') {
+      filter.department = Department.GST;
     }
 
     if (vendorIdParam) {
@@ -147,13 +147,13 @@ export async function POST(req: NextRequest) {
       creditNoteNumber,
       originalBillNumber,
       vendorId,
-      department = 'GST',
       date,
       items,
       extraCharges = 0,
       extraGstRate = 18,
       reason = '',
     } = await req.json();
+    const department = 'GST';
 
     if (!creditNoteNumber || !vendorId || !items || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json(
@@ -283,7 +283,7 @@ export async function POST(req: NextRequest) {
             originalBillNumber: originalBillNumber?.trim() || null,
             date: returnDate,
             vendorId: Number(vendorId),
-            department: (department === 'Expense' ? 'Expense' : 'GST') as Department,
+            department: Department.GST,
             subtotal,
             extraCharges: extraBase,
             extraGstRate: Number(extraGstRate) || 18,

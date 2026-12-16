@@ -9,7 +9,7 @@ export async function syncClientPayments(targetClientId?: number) {
     for (const client of clients) {
       const pendingUpdates: { id: number; receivedAmount: number; isPaid: boolean }[] = [];
 
-      for (const department of ['GST', 'Expense'] as const) {
+      for (const department of ['GST'] as const) {
         // 1. Fetch all sales for this client & department ordered by date ASC, id ASC
         const sales = await prisma.sales.findMany({
           where: {

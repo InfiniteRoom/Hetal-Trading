@@ -156,19 +156,6 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const product3 = await prisma.product.create({
-      data: {
-        name: 'Expense Seamless Steel Pipe',
-        hsnCode: 'EXP-STL-01',
-        purchasePrice: 150.00,
-        sellingPrice: 180.00,
-        gstRate: 18,
-        unit: 'mtr',
-        productFrom: Department.Expense,
-        inventory: 250,
-      },
-    });
-
     console.log('API Seeding sales ledger...');
     await prisma.sales.create({
       data: {
@@ -193,19 +180,6 @@ export async function POST(req: NextRequest) {
         amount: 1200.00,
         extraCharges: 0.0,
         createdBy: accountant1.id,
-      },
-    });
-
-    await prisma.sales.create({
-      data: {
-        billNumber: 'B-1002',
-        date: new Date(),
-        productId: product3.id,
-        quantity: 12,
-        clientId: client2.id,
-        amount: 1800.00,
-        extraCharges: 150.00,
-        createdBy: accountant2.id,
       },
     });
 

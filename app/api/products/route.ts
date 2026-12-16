@@ -38,11 +38,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Forbidden: Insufficient permissions' }, { status: 403 });
     }
 
-    const { name, hsnCode, purchasePrice, sellingPrice, gstRate, unit, productFrom, inventory } = await req.json();
+    const { name, hsnCode, purchasePrice, sellingPrice, gstRate, unit, inventory } = await req.json();
+    const productFrom = Department.GST;
 
-    if (!name || !hsnCode || purchasePrice === undefined || !productFrom) {
+    if (!name || !hsnCode || purchasePrice === undefined) {
       return NextResponse.json(
-        { error: 'Name, HSN code, purchase price, and department (GST/Expense) are required' },
+        { error: 'Name, HSN code, and purchase price are required' },
         { status: 400 }
       );
     }
@@ -58,21 +59,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Validate productFrom
-    if (productFrom !== 'GST' && productFrom !== 'Expense') {
-      return NextResponse.json({ error: 'Invalid department. Must be GST or Expense' }, { status: 400 });
-    }
-
-
     const product = await prisma.product.create({
       data: {
         name,
         hsnCode,
         purchasePrice: Number(purchasePrice),
         sellingPrice: sellingPrice !== undefined ? Number(sellingPrice) : 0,
-        gstRate: productFrom === 'Expense' ? 0 : (gstRate !== undefined ? Number(gstRate) : 18),
+        gstRate: gstRate !== undefined ? Number(gstRate) : 18,
         unit: unit || 'mtr',
-        productFrom: productFrom as Department,
+        productFrom,
         inventory: inventory ? Number(inventory) : 0,
       },
     });
@@ -136,9 +131,9 @@ export async function PUT(req: NextRequest) {
         hsnCode: hsnCode || undefined,
         purchasePrice: purchasePrice !== undefined ? Number(purchasePrice) : undefined,
         sellingPrice: sellingPrice !== undefined ? Number(sellingPrice) : undefined,
-        gstRate: (productFrom || existingProduct.productFrom) === 'Expense' ? 0 : (gstRate !== undefined ? Number(gstRate) : undefined),
+        gstRate: gstRate !== undefined ? Number(gstRate) : undefined,
         unit: unit || undefined,
-        productFrom: (productFrom as Department) || undefined,
+        productFrom: Department.GST,
         inventory: inventory !== undefined ? Number(inventory) : undefined,
       },
     });

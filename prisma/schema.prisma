@@ -14,7 +14,6 @@ enum Role {
 
 enum Department {
   GST
-  Expense
 }
 
 model User {
@@ -42,7 +41,7 @@ model Product {
   sellingPrice  Float      @default(0) @map("selling_price")
   gstRate       Float      @default(18) @map("gst_rate")
   unit          String     @default("mtr")
-  productFrom   Department @map("product_from") // GST or Expense
+  productFrom   Department @default(GST) @map("product_from")
   inventory     Float      @default(0) // stock level
   sales         Sales[]
   purchases     Purchase[]
@@ -60,6 +59,7 @@ model Client {
   address      String
   state        String
   pincode      String
+  gstNumber    String?  @map("gst_number")
   maxDueDays   Int      @default(30) @map("max_due_days")
   sales        Sales[]
   ledgers      Ledger[]
