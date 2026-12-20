@@ -66,8 +66,10 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
   const totalDue = Math.max(0, Math.round(grandTotal - totalReceived));
 
   const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(firstSale.date).getTime()) / (1000 * 60 * 60 * 24)));
-  const limitDays = client.maxDueDays || 30;
-  const daysElapsed = firstSale.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+  // Credit term limit commented out: show total days elapsed since bill creation date
+  // const limitDays = client.maxDueDays || 30;
+  // const daysElapsed = firstSale.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+  const daysElapsed = firstSale.isPaid ? 0 : totalDays;
 
   const handlePrint = () => {
     const itemRows = sales
@@ -183,7 +185,9 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '</style></head><body>' +
       headerHtml +
       '<div class="client-box"><div><div class="client-label">Billed To:<\/div><div class="client-name">' + client.name + '<\/div><div class="client-addr">' + client.address + '<\/div><div class="client-addr">' + client.state + ' - ' + client.pincode + '<\/div>' + (client.gstNumber ? '<div class="client-addr"><strong>GSTIN:<\/strong> ' + client.gstNumber + '<\/div>' : '') + '<\/div>' +
-      '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p><p><strong>Max Due Cycle:<\/strong> ' + client.maxDueDays + ' Days<\/p><p style="color:#dc2626;font-weight:700;"><strong>Days Elapsed:<\/strong> ' + daysElapsed + ' Days<\/p><\/div><\/div>' +
+      // Credit term limit (Max Due Cycle) commented out from print/PDF
+      // '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p><p><strong>Max Due Cycle:<\/strong> ' + client.maxDueDays + ' Days<\/p><p style="color:#dc2626;font-weight:700;"><strong>Days Elapsed:<\/strong> ' + daysElapsed + ' Days<\/p><\/div><\/div>' +
+      '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p><p style="color:#dc2626;font-weight:700;"><strong>Days Elapsed:<\/strong> ' + daysElapsed + ' Day(s)<\/p><\/div><\/div>' +
       '<table><thead><tr><th style="width:22%;">Product Name / HSN Code<\/th><th class="right" style="width:7%;">GST %<\/th><th class="right" style="width:10%;">Qty<\/th><th class="right" style="width:10%;">Amount<\/th><th class="right" style="width:10%;">Raw Total<\/th><th class="right" style="width:9%;">Discount<\/th><th class="right" style="width:11%;">Disc. Total<\/th><th class="right" style="width:10%;">Extra<\/th><th class="right" style="width:11%;">Row Total<\/th><\/tr><\/thead>' +
       '<tbody>' + itemRows + '<\/tbody><\/table>' +
       '<div class="totals"><div class="totals-box">' +
@@ -273,9 +277,10 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
             </div>
             <div className="text-right text-xs text-zinc-600 space-y-1">
               <div><strong className="text-zinc-800">Mobile:</strong> {client.mobileNumber}</div>
-              <div><strong className="text-zinc-800">Max Due Cycle:</strong> {client.maxDueDays} Days</div>
+              {/* Credit term limit commented out */}
+              {/* <div><strong className="text-zinc-800">Max Due Cycle:</strong> {client.maxDueDays} Days</div> */}
               <div className="text-rose-600 font-bold">
-                <strong>Days Elapsed:</strong> {daysElapsed} Days
+                <strong>Days Elapsed:</strong> {daysElapsed} Day(s)
               </div>
             </div>
           </div>

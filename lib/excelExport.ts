@@ -129,7 +129,7 @@ export async function exportOverallDuesReportExcel(
     'Address',
     'Outstanding Bills',
     'Total Due Payment (₹)',
-    'Allowed Terms Limit',
+    // 'Allowed Terms Limit',
     'Credit Status',
   ];
 
@@ -335,8 +335,10 @@ export async function exportLedgerReportExcel(
   if (clientSales.length > 0) {
     clientSales.forEach((s) => {
       const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-      const limitDays = client?.maxDueDays || s.client?.maxDueDays || 30;
-      const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+      // Credit term limit commented out: show total days elapsed since bill creation date
+      // const limitDays = client?.maxDueDays || s.client?.maxDueDays || 30;
+      // const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+      const days = s.isPaid ? 0 : totalDays;
       const effectiveReceived = s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0);
       const totalDebit = s.amount + s.extraCharges;
       const outstanding = Math.max(0, totalDebit - effectiveReceived);
@@ -828,7 +830,7 @@ export async function exportCustomerDuesToExcel(
     'Mobile Number',
     'Outstanding Bills',
     'Total Due Payment (₹)',
-    'Allowed Terms Limit',
+    // 'Allowed Terms Limit',
     'Credit Status',
   ];
   const headerRow = worksheet.addRow(headers);
@@ -860,7 +862,7 @@ export async function exportCustomerDuesToExcel(
       item.client.mobileNumber || '-',
       item.pendingCount,
       item.totalDue,
-      `${item.client.maxDueDays || 30} Days`,
+      // `${item.client.maxDueDays || 30} Days`,
       statusStr,
     ]);
     row.height = 20;

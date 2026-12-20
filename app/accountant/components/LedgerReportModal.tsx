@@ -36,8 +36,10 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
       const totalDebit = Math.round(s.amount + s.extraCharges);
       const outstanding = Math.max(0, Math.round(totalDebit - effectiveReceived));
       const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-      const limitDays = client?.maxDueDays || s.client?.maxDueDays || 30;
-      const daysElapsed = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+      // Credit term limit commented out: show total days elapsed since bill creation date
+      // const limitDays = client?.maxDueDays || s.client?.maxDueDays || 30;
+      // const daysElapsed = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+      const daysElapsed = s.isPaid ? 0 : totalDays;
       const isOverdue = !s.isPaid && daysElapsed > 0;
 
       return (
@@ -49,7 +51,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
         '<td style="text-align:right;font-weight:600;font-family:monospace;">\u20b9' + formatAmount(totalDebit) + '</td>' +
         '<td style="text-align:right;font-family:monospace;">\u20b9' + formatAmount(effectiveReceived) + '</td>' +
         '<td style="text-align:right;font-weight:700;font-family:monospace;color:#dc2626;">' + (outstanding > 0 ? ('\u20b9' + formatAmount(outstanding)) : '-') + '</td>' +
-        '<td style="text-align:center;font-weight:700;font-family:monospace;color:' + (isOverdue ? '#dc2626' : '#666') + ';">' + (isOverdue ? (daysElapsed + ' day(s)') : '-') + '</td>' +
+        '<td style="text-align:center;font-weight:700;font-family:monospace;color:' + (isOverdue ? '#dc2626' : '#666') + ';">' + (!s.isPaid ? (daysElapsed + ' day(s)') : '-') + '</td>' +
         '<td style="text-align:center;font-weight:800;">' + (s.isPaid ? 'PAID' : 'DUE') + '</td>' +
         '</tr>'
       );
@@ -247,8 +249,10 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
                       const totalDebit = Math.round(s.amount + s.extraCharges);
                       const outstanding = Math.max(0, Math.round(totalDebit - effectiveReceived));
                       const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-                      const limitDays = client?.maxDueDays || s.client?.maxDueDays || 30;
-                      const daysElapsed = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+                      // Credit term limit commented out: show total days elapsed since bill creation date
+                      // const limitDays = client?.maxDueDays || s.client?.maxDueDays || 30;
+                      // const daysElapsed = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+                      const daysElapsed = s.isPaid ? 0 : totalDays;
                       const isOverdue = !s.isPaid && daysElapsed > 0;
                       const isBulk = s.billNumber.startsWith('BULK') || (s.product?.name || '').toLowerCase().includes('bulk');
 

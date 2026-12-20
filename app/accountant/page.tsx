@@ -88,10 +88,10 @@ function AccountantDashboard() {
     const parts = pathname.split('/').filter(Boolean);
     return (parts[1] as 'dashboard' | 'daily-entry' | 'bills' | 'clients' | 'products' | 'ledgers') || 'dashboard';
   }, [pathname]);
-  
+
   const [billingDept, setBillingDept] = useState<'GST' | 'Expense'>('GST');
   const [selectedDate, setSelectedDate] = useState(() => getTodayDateString());
-  
+
   // Daily Entry & Edit Sale States
   const [isDailyEntryModalOpen, setIsDailyEntryModalOpen] = useState(false);
   const [isEditSaleModalOpen, setIsEditSaleModalOpen] = useState(false);
@@ -138,7 +138,7 @@ function AccountantDashboard() {
   ]);
   const [billingError, setBillingError] = useState('');
   const [invoiceSales, setInvoiceSales] = useState<any[] | null>(null);
-  
+
   // Custom Searchable Product dropdown states
   const [activeProductDropdownRowId, setActiveProductDropdownRowId] = useState<string | null>(null);
   const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number; openUp?: boolean; maxHeight?: number; rectTop?: number } | null>(null);
@@ -171,25 +171,25 @@ function AccountantDashboard() {
     };
   };
 
-interface GroupedSale {
-  billNumber: string;
-  originalBillNumber?: string;
-  date: string;
-  client: any;
-  clientId: number;
-  items: any[];
-  totalQuantity: number;
-  totalBaseAmount: number;
-  totalRawTotal: number;
-  totalDiscount: number;
-  totalDiscountedAmount: number;
-  totalExtraCharges: number;
-  totalPrice: number;
-  isPaid: boolean;
-  createdAt?: string;
-  isReturn?: boolean;
-  returnId?: number;
-}
+  interface GroupedSale {
+    billNumber: string;
+    originalBillNumber?: string;
+    date: string;
+    client: any;
+    clientId: number;
+    items: any[];
+    totalQuantity: number;
+    totalBaseAmount: number;
+    totalRawTotal: number;
+    totalDiscount: number;
+    totalDiscountedAmount: number;
+    totalExtraCharges: number;
+    totalPrice: number;
+    isPaid: boolean;
+    createdAt?: string;
+    isReturn?: boolean;
+    returnId?: number;
+  }
 
   const [billSearchQuery, setBillSearchQuery] = useState('');
   const [billClientFilter, setBillClientFilter] = useState('');
@@ -936,7 +936,7 @@ interface GroupedSale {
       billingItems.map((item) => {
         if (item.id === rowId) {
           const updatedItem = { ...item, [field]: value };
-          
+
           if (field === 'productId') {
             const prod = products?.find((p) => p.id === Number(value));
             if (prod) {
@@ -1098,11 +1098,13 @@ interface GroupedSale {
   // WhatsApp Share formatter
   const shareWhatsApp = (sale: any) => {
     const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
-    const limitDays = sale.client?.maxDueDays || selectedClientForBills?.maxDueDays || 30;
-    const days = sale.isPaid ? 0 : Math.max(0, totalDays - limitDays);
-    const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} days overdue)`;
+    // Credit term limit commented out: show total days elapsed since bill creation date
+    // const limitDays = sale.client?.maxDueDays || selectedClientForBills?.maxDueDays || 30;
+    // const days = sale.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+    const days = sale.isPaid ? 0 : totalDays;
+    const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} day(s) )`;
     const isExpense = sale.product?.productFrom === 'Expense';
-    const text = 
+    const text =
       (isExpense ? `*Expense Bill*\n` : `*Hetal Trading Co. Invoice*\n`) +
       `--------------------------------\n` +
       `*Bill Number:* ${sale.billNumber}\n` +
@@ -1145,13 +1147,15 @@ interface GroupedSale {
       statementText = `*Recent Outstanding Bills:*\n`;
       recentUnpaid.forEach((s) => {
         const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-        const limitDays = selectedClientForBills?.maxDueDays || s.client?.maxDueDays || 30;
-        const days = Math.max(0, totalDays - limitDays);
+        // Credit term limit commented out: show total days elapsed since bill creation date
+        // const limitDays = selectedClientForBills?.maxDueDays || s.client?.maxDueDays || 30;
+        // const days = Math.max(0, totalDays - limitDays);
+        const days = totalDays;
         const effectiveReceived = s.receivedAmount || 0;
         const totalDebit = s.amount + s.extraCharges;
         const outstanding = Math.max(0, totalDebit - effectiveReceived);
-        statementText += 
-          `• *Bill #${s.billNumber}* (${formatDate(s.date)}): ₹${outstanding.toFixed(2)} DUE (${days} days)\n`;
+        statementText +=
+          `• *Bill #${s.billNumber}* (${formatDate(s.date)}): ₹${outstanding.toFixed(2)} DUE (${days} day(s))\n`;
       });
       if (clientSales.filter(s => !s.isPaid).length > 5) {
         statementText += `• ...and ${clientSales.filter(s => !s.isPaid).length - 5} more.\n`;
@@ -1160,7 +1164,7 @@ interface GroupedSale {
     }
 
     const deptPrefix = ledgerDeptTab !== 'ALL' ? `${ledgerDeptTab} ` : '';
-    const text = 
+    const text =
       (ledgerDeptTab === 'Expense' ? `*Expense Account Statement*\n` : `*Hetal Trading Co. ${deptPrefix}Account Statement*\n`) +
       `-------------------------------------------\n` +
       `*Customer:* ${selectedClientForBills.name}\n` +
@@ -1206,12 +1210,14 @@ interface GroupedSale {
     // --- DEBITS SECTION ---
     aoa.push(['DEBITS (INVOICES)']);
     aoa.push(['Date', 'Bill Number', 'Product', 'Quantity (meter)', 'Base Amount (₹)', 'Shipping Charges (₹)', 'Total Debit (₹)', 'Received (₹)', 'Outstanding (₹)', 'Days Elapsed', 'Status']);
-    
+
     if (clientSales.length > 0) {
       clientSales.forEach((s: any) => {
         const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-        const limitDays = selectedClientForBills?.maxDueDays || s.client?.maxDueDays || 30;
-        const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+        // Credit term limit commented out: show total days elapsed since bill creation date
+        // const limitDays = selectedClientForBills?.maxDueDays || s.client?.maxDueDays || 30;
+        // const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+        const days = s.isPaid ? 0 : totalDays;
         const effectiveReceived = s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0);
         aoa.push([
           formatDate(s.date),
@@ -1230,15 +1236,15 @@ interface GroupedSale {
     } else {
       aoa.push(['No Debits Found']);
     }
-    
+
     aoa.push([]);
     aoa.push([]);
 
     // --- CREDITS SECTION ---
     aoa.push(['CREDITS (PAYMENTS RECEIVED)']);
     aoa.push(['Date', 'Time', 'Amount (₹)', 'Summary', 'Recorded By']);
-    
-    const filteredClientLedgers = clientLedgers.filter((l: any) => 
+
+    const filteredClientLedgers = clientLedgers.filter((l: any) =>
       ledgerDeptTab === 'ALL' || l.department === ledgerDeptTab
     );
     if (filteredClientLedgers.length > 0) {
@@ -1503,15 +1509,15 @@ interface GroupedSale {
   // Filter Sales list (for Bills ledger view)
   const filteredSales = salesHistoryList.filter((s) => {
     // Search bill number or product name
-    const matchesSearch = 
+    const matchesSearch =
       s.billNumber.toLowerCase().includes(billSearchQuery.toLowerCase()) ||
       s.product.name.toLowerCase().includes(billSearchQuery.toLowerCase());
-    
+
     // Filter client
     const matchesClient = billClientFilter === '' || s.clientId === Number(billClientFilter);
-    
+
     // Filter payment status
-    const matchesStatus = 
+    const matchesStatus =
       billStatusFilter === 'ALL' ||
       (billStatusFilter === 'PAID' && s.isPaid) ||
       (billStatusFilter === 'DUE' && !s.isPaid);
@@ -1529,13 +1535,13 @@ interface GroupedSale {
         s.billNumber.toLowerCase().includes(q) ||
         (s.product?.name || '').toLowerCase().includes(q);
 
-      const matchesStatus = 
+      const matchesStatus =
         billStatusFilter === 'ALL' ||
         (billStatusFilter === 'PAID' && s.isPaid) ||
         (billStatusFilter === 'DUE' && !s.isPaid);
 
-      const matchesDept = 
-        ledgerDeptTab === 'ALL' || 
+      const matchesDept =
+        ledgerDeptTab === 'ALL' ||
         s.product?.productFrom === ledgerDeptTab;
 
       return matchesSearch && matchesStatus && matchesDept;
@@ -1627,7 +1633,7 @@ interface GroupedSale {
         accountSummaryDue: 0,
       };
     }
-    const salesHist = salesHistoryList.filter((s: any) => 
+    const salesHist = salesHistoryList.filter((s: any) =>
       (Number(s.clientId) === Number(selectedClientForBills.id) || Number(s.client?.id) === Number(selectedClientForBills.id)) &&
       (ledgerDeptTab === 'ALL' || s.product?.productFrom === ledgerDeptTab)
     );
@@ -1687,7 +1693,7 @@ interface GroupedSale {
 
   return (
     <DashboardShell title={getTabTitle()}>
-      
+
       {/* 1. Dashboard Tab */}
       {activeTab === 'dashboard' && (
         <div className="space-y-8 animate-in fade-in duration-300">
@@ -1834,7 +1840,7 @@ interface GroupedSale {
               <h3 className="text-xs sm:text-sm font-bold text-zinc-900 uppercase tracking-wider">Daily Sales Log</h3>
               <p className="text-[11px] text-zinc-400 mt-0.5">Detailed history logs of sells entry records for this period.</p>
             </div>
-            
+
             <div className="flex items-center gap-1.5 w-full xl:w-auto overflow-x-auto py-0.5 flex-nowrap">
               {/* Search Bar */}
               <div className="relative shrink-0">
@@ -1855,33 +1861,30 @@ interface GroupedSale {
                 <button
                   type="button"
                   onClick={() => setSalesTypeFilter('ALL')}
-                  className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
-                    salesTypeFilter === 'ALL'
+                  className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${salesTypeFilter === 'ALL'
                       ? 'bg-[#0B2747] text-white shadow-xs'
                       : 'text-zinc-600 hover:text-zinc-950'
-                  }`}
+                    }`}
                 >
                   All
                 </button>
                 <button
                   type="button"
                   onClick={() => setSalesTypeFilter('SALES')}
-                  className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
-                    salesTypeFilter === 'SALES'
+                  className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${salesTypeFilter === 'SALES'
                       ? 'bg-[#0B2747] text-white shadow-xs'
                       : 'text-zinc-600 hover:text-zinc-950'
-                  }`}
+                    }`}
                 >
                   Sales
                 </button>
                 <button
                   type="button"
                   onClick={() => setSalesTypeFilter('RETURNS')}
-                  className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
-                    salesTypeFilter === 'RETURNS'
+                  className={`px-2 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer ${salesTypeFilter === 'RETURNS'
                       ? 'bg-amber-600 text-white shadow-xs'
                       : 'text-zinc-600 hover:text-amber-800'
-                  }`}
+                    }`}
                 >
                   Returns
                 </button>
@@ -2007,11 +2010,10 @@ interface GroupedSale {
                             ) : (
                               <div className="space-y-1">
                                 <div className="flex items-center space-x-1.5">
-                                  <span className={`text-[11px] font-extrabold px-2 py-0.5 rounded-md border ${
-                                    group.isReturn
+                                  <span className={`text-[11px] font-extrabold px-2 py-0.5 rounded-md border ${group.isReturn
                                       ? 'text-amber-800 bg-amber-100 border-amber-200'
                                       : 'text-indigo-700 bg-indigo-50 border-indigo-100'
-                                  }`}>
+                                    }`}>
                                     {group.items.length} Products {group.isReturn ? 'Returned' : 'Combined'}
                                   </span>
                                 </div>
@@ -2032,9 +2034,8 @@ interface GroupedSale {
                             ) : group.items.length === 1 ? (
                               `${group.items[0].product?.gstRate || 18}%`
                             ) : (
-                              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
-                                group.isReturn ? 'text-amber-700 bg-amber-100' : 'text-[#1BA8E6] bg-indigo-50'
-                              }`}>Mixed</span>
+                              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${group.isReturn ? 'text-amber-700 bg-amber-100' : 'text-[#1BA8E6] bg-indigo-50'
+                                }`}>Mixed</span>
                             )}
                           </td>
                           <td className="px-3 py-2 text-right font-mono font-bold text-xs align-top">
@@ -2049,17 +2050,15 @@ interface GroupedSale {
                           <td className="px-3 py-2 text-right text-zinc-900 font-mono text-xs align-top">
                             {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(group.totalDiscount)}`}
                           </td>
-                          <td className={`px-3 py-2 text-right font-bold font-mono text-xs align-top ${
-                            group.isReturn ? 'text-amber-700' : 'text-emerald-600'
-                          }`}>
+                          <td className={`px-3 py-2 text-right font-bold font-mono text-xs align-top ${group.isReturn ? 'text-amber-700' : 'text-emerald-600'
+                            }`}>
                             {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(group.totalDiscountedAmount)}`}
                           </td>
                           <td className="px-3 py-2 text-right font-mono text-xs align-top">
                             {isBulk ? <span className="text-zinc-400 font-normal">-</span> : `₹${Math.round(group.totalExtraCharges)}`}
                           </td>
-                          <td className={`px-3 py-2 text-right font-black font-mono text-xs align-top whitespace-nowrap ${
-                            group.isReturn ? 'text-amber-700' : 'text-zinc-900'
-                          }`}>
+                          <td className={`px-3 py-2 text-right font-black font-mono text-xs align-top whitespace-nowrap ${group.isReturn ? 'text-amber-700' : 'text-zinc-900'
+                            }`}>
                             ₹{Math.round(group.totalPrice)}
                           </td>
                           <td className="px-3 py-2 text-center align-top">
@@ -2068,11 +2067,10 @@ interface GroupedSale {
                                 RETURN
                               </span>
                             ) : (
-                              <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full border ${
-                                group.isPaid
+                              <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full border ${group.isPaid
                                   ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                   : 'bg-rose-100 text-rose-800 border-rose-200'
-                              }`}>
+                                }`}>
                                 {group.isPaid ? 'PAID' : 'DUE'}
                               </span>
                             )}
@@ -2237,7 +2235,7 @@ interface GroupedSale {
                           </select>
                         </div>
 
-                        
+
 
                         {/* Bill Number */}
                         <div>
@@ -2320,7 +2318,7 @@ interface GroupedSale {
                                             : (selectedProduct ? `${selectedProduct.name} (${selectedProduct.productFrom})` : '')
                                         }
                                         onFocus={(e) => {
-                                           setDropdownPos(calculateDropdownPos(e.currentTarget));
+                                          setDropdownPos(calculateDropdownPos(e.currentTarget));
                                           setActiveProductDropdownRowId(item.id);
                                           setProductSearchTerms((prev) => ({
                                             ...prev,
@@ -2328,10 +2326,10 @@ interface GroupedSale {
                                           }));
                                         }}
                                         onChange={(e) => {
-                                           const val = e.target.value;
-                                           setDropdownPos(calculateDropdownPos(e.currentTarget));
-                                           setProductSearchTerms((prev) => ({ ...prev, [item.id]: val }));
-                                         }}
+                                          const val = e.target.value;
+                                          setDropdownPos(calculateDropdownPos(e.currentTarget));
+                                          setProductSearchTerms((prev) => ({ ...prev, [item.id]: val }));
+                                        }}
                                         onBlur={() => {
                                           setTimeout(() => {
                                             setActiveProductDropdownRowId(null);
@@ -2342,16 +2340,16 @@ interface GroupedSale {
                                       />
                                       {activeProductDropdownRowId === item.id && dropdownPos && (
                                         <div
-                                           style={{
-                                             position: 'fixed',
-                                             top: dropdownPos.openUp ? 'auto' : `${dropdownPos.top}px`,
-                                             bottom: dropdownPos.openUp ? `${window.innerHeight - (dropdownPos.rectTop ?? dropdownPos.top) + 4}px` : 'auto',
-                                             left: `${dropdownPos.left}px`,
-                                             width: `${dropdownPos.width}px`,
-                                             maxHeight: `${dropdownPos.maxHeight || 160}px`,
-                                             zIndex: 9999,
-                                           }}
-                                           className="bg-white border border-zinc-200 rounded-xl shadow-2xl overflow-y-auto divide-y divide-zinc-100 py-1 animate-in fade-in slide-in-from-top-1 duration-150">
+                                          style={{
+                                            position: 'fixed',
+                                            top: dropdownPos.openUp ? 'auto' : `${dropdownPos.top}px`,
+                                            bottom: dropdownPos.openUp ? `${window.innerHeight - (dropdownPos.rectTop ?? dropdownPos.top) + 4}px` : 'auto',
+                                            left: `${dropdownPos.left}px`,
+                                            width: `${dropdownPos.width}px`,
+                                            maxHeight: `${dropdownPos.maxHeight || 160}px`,
+                                            zIndex: 9999,
+                                          }}
+                                          className="bg-white border border-zinc-200 rounded-xl shadow-2xl overflow-y-auto divide-y divide-zinc-100 py-1 animate-in fade-in slide-in-from-top-1 duration-150">
                                           {filteredProducts
                                             .filter((p) => {
                                               const query = (productSearchTerms[item.id] || '').toLowerCase();
@@ -2383,36 +2381,36 @@ interface GroupedSale {
                                             const query = (productSearchTerms[item.id] || '').toLowerCase();
                                             return !query || p.name.toLowerCase().includes(query) || p.hsnCode.toLowerCase().includes(query);
                                           }).length === 0 && (
-                                            <div className="p-3 text-center space-y-2">
-                                              <div className="text-xs text-zinc-400 italic font-medium">No matching products</div>
-                                              <button
-                                                type="button"
-                                                onMouseDown={(e) => {
-                                                  e.preventDefault();
-                                                  const typedName = toTitleCase((productSearchTerms[item.id] || '').trim());
-                                                  setEditingProduct(null);
-                                                  setProductForm({
-                                                    name: typedName,
-                                                    hsnCode: '',
-                                                    purchasePrice: '',
-                                                    sellingPrice: '',
-                                                    gstRate: 18,
-                                                    unit: '',
-                                                    productFrom: 'GST',
-                                                    inventory: '',
-                                                  });
-                                                  setProductError('');
-                                                  setQuickAddProductRowId(item.id);
-                                                  setActiveProductDropdownRowId(null);
-                                                  setIsProductModalOpen(true);
-                                                }}
-                                                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[#0B2747] hover:bg-[#1BA8E6] rounded-xl transition-colors cursor-pointer"
-                                              >
-                                                <FiPlus className="h-3.5 w-3.5" />
-                                                Add Product{(productSearchTerms[item.id] || '').trim() ? ` "${toTitleCase((productSearchTerms[item.id] || '').trim())}"` : ''}
-                                              </button>
-                                            </div>
-                                          )}
+                                              <div className="p-3 text-center space-y-2">
+                                                <div className="text-xs text-zinc-400 italic font-medium">No matching products</div>
+                                                <button
+                                                  type="button"
+                                                  onMouseDown={(e) => {
+                                                    e.preventDefault();
+                                                    const typedName = toTitleCase((productSearchTerms[item.id] || '').trim());
+                                                    setEditingProduct(null);
+                                                    setProductForm({
+                                                      name: typedName,
+                                                      hsnCode: '',
+                                                      purchasePrice: '',
+                                                      sellingPrice: '',
+                                                      gstRate: 18,
+                                                      unit: '',
+                                                      productFrom: 'GST',
+                                                      inventory: '',
+                                                    });
+                                                    setProductError('');
+                                                    setQuickAddProductRowId(item.id);
+                                                    setActiveProductDropdownRowId(null);
+                                                    setIsProductModalOpen(true);
+                                                  }}
+                                                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[#0B2747] hover:bg-[#1BA8E6] rounded-xl transition-colors cursor-pointer"
+                                                >
+                                                  <FiPlus className="h-3.5 w-3.5" />
+                                                  Add Product{(productSearchTerms[item.id] || '').trim() ? ` "${toTitleCase((productSearchTerms[item.id] || '').trim())}"` : ''}
+                                                </button>
+                                              </div>
+                                            )}
                                         </div>
                                       )}
                                     </div>
@@ -2514,7 +2512,7 @@ interface GroupedSale {
                                   >
                                     <FiPlus className="mr-1 h-3 w-3" /> Add Product
                                   </button>
-                                  
+
                                   <div className="flex flex-wrap items-center gap-4">
                                     <div className="flex items-center space-x-2">
                                       <span className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">Shipping Charges (₹):</span>
@@ -2621,7 +2619,7 @@ interface GroupedSale {
             // MASTER SCREEN: CLIENT DUES SUMMARY LIST
             // ==========================================
             <>
-            
+
               {/* Toolbar & Search */}
               <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col sm:flex-row gap-4 items-center justify-between">
                 <div className="relative w-full sm:w-80">
@@ -2636,7 +2634,7 @@ interface GroupedSale {
                     className="pl-9 pr-4 py-2 border border-zinc-200 rounded-xl text-xs w-full focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors text-zinc-800 placeholder-zinc-500 font-medium bg-white"
                   />
                 </div>
-                
+
                 {/* Stats summary badges */}
                 <div className="flex space-x-6 text-xs text-zinc-500 font-medium">
                   <div>
@@ -2691,8 +2689,10 @@ interface GroupedSale {
                         const pendingCount = dueSales.length;
                         const hasOverdue = dueSales.some((s) => {
                           const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-                          const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
-                          return totalDays > limitDays;
+                          // Credit term limit commented out
+                          // const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
+                          // return totalDays > limitDays;
+                          return totalDays > 0;
                         });
                         return { client, pendingCount, gstDue, expenseDue, totalDue, hasOverdue };
                       }).filter((cs) => cs.client.name.toLowerCase().includes(billSearchQuery.toLowerCase()))
@@ -2719,7 +2719,8 @@ interface GroupedSale {
                           <th className="px-3 py-2 text-left">Customer Name</th>
                           <th className="px-3 py-2 text-center">Outstanding Bills</th>
                           <th className="px-3 py-2 text-right">Total Due Payment</th>
-                          <th className="px-3 py-2 text-center">Allowed Terms Limit</th>
+                          {/* Credit term limit commented out */}
+                          {/* <th className="px-3 py-2 text-center">Allowed Terms Limit</th> */}
                           <th className="px-3 py-2 text-center">Credit Status</th>
                           <th className="px-3 py-2 text-right">Action</th>
                         </tr>
@@ -2749,11 +2750,12 @@ interface GroupedSale {
                             );
                             const pendingCount = dueSales.length;
 
-                            // Check if overdue
+                            // Check if overdue (credit term limit commented out)
                             const hasOverdue = dueSales.some((s) => {
                               const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-                              const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
-                              return totalDays > limitDays;
+                              // const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
+                              // return totalDays > limitDays;
+                              return totalDays > 0;
                             });
 
                             return { client, pendingCount, gstDue, expenseDue, totalDue, hasOverdue };
@@ -2768,7 +2770,7 @@ interface GroupedSale {
                           if (sortedSummary.length === 0) {
                             return (
                               <tr>
-                                <td colSpan={6} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                                <td colSpan={5} className="px-6 py-12 text-center text-zinc-500 font-semibold">
                                   No client records match the search lookup.
                                 </td>
                               </tr>
@@ -2799,18 +2801,18 @@ interface GroupedSale {
                               <td className="px-3 py-2 text-right font-bold font-mono text-xs text-zinc-900">
                                 {formatCurrency(totalDue)}
                               </td>
-                              <td className="px-3 py-2 text-center text-zinc-600 font-mono text-xs">
+                              {/* Credit term limit commented out */}
+                              {/* <td className="px-3 py-2 text-center text-zinc-600 font-mono text-xs">
                                 {client.maxDueDays}
-                              </td>
+                              </td> */}
                               <td className="px-3 py-2 text-center">
                                 <span
-                                  className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ${
-                                    pendingCount === 0
+                                  className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ${pendingCount === 0
                                       ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                       : hasOverdue
-                                      ? 'bg-rose-100 text-rose-800 border-rose-200'
-                                      : 'bg-amber-100 text-amber-800 border-amber-200'
-                                  }`}
+                                        ? 'bg-rose-100 text-rose-800 border-rose-200'
+                                        : 'bg-amber-100 text-amber-800 border-amber-200'
+                                    }`}
                                 >
                                   {pendingCount === 0 ? 'Clear' : hasOverdue ? 'Overdue' : 'Due'}
                                 </span>
@@ -2845,35 +2847,35 @@ interface GroupedSale {
               {/* Back Button Toolbar & Client Header card */}
               <div className="flex flex-col gap-4">
                 {/* Account Summary Section */}
-              <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-6 mt-6">
-                <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-4">Account Summary Statement</h4>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {/* Total Invoiced */}
-                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
-                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Invoiced (Debits)</span>
-                    <span className="text-xl font-extrabold text-zinc-800 font-mono">
-                      {formatCurrency(totalInvoiced)}
-                    </span>
-                  </div>
-                  
-                  {/* Total Received */}
-                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
-                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Received (Credits)</span>
-                    <span className="text-xl font-extrabold text-emerald-600 font-mono">
-                      {formatCurrency(totalReceived)}
-                    </span>
-                  </div>
-                  
-                  {/* Net Outstanding */}
-                  <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
-                    <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Due Payment</span>
-                    <span className="text-xl font-extrabold text-rose-600 font-mono">
-                      {formatCurrency(accountSummaryDue)}
-                    </span>
+                <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-6 mt-6">
+                  <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-4">Account Summary Statement</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {/* Total Invoiced */}
+                    <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
+                      <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Invoiced (Debits)</span>
+                      <span className="text-xl font-extrabold text-zinc-800 font-mono">
+                        {formatCurrency(totalInvoiced)}
+                      </span>
+                    </div>
+
+                    {/* Total Received */}
+                    <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
+                      <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Received (Credits)</span>
+                      <span className="text-xl font-extrabold text-emerald-600 font-mono">
+                        {formatCurrency(totalReceived)}
+                      </span>
+                    </div>
+
+                    {/* Net Outstanding */}
+                    <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs">
+                      <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Due Payment</span>
+                      <span className="text-xl font-extrabold text-rose-600 font-mono">
+                        {formatCurrency(accountSummaryDue)}
+                      </span>
+                    </div>
                   </div>
                 </div>
-              </div>
-              
+
                 <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-zinc-200 pb-4 gap-3">
                   <div className="flex items-center space-x-3">
                     <button
@@ -2893,11 +2895,12 @@ interface GroupedSale {
                         {selectedClientForBills.name} Invoices
                       </h2>
                       <p className="text-[10px] text-zinc-500 mt-0.5">
-                        Allowed term: {selectedClientForBills.maxDueDays} Days &bull; {selectedClientForBills.address}
+                        {/* Credit term limit commented out */}
+                        {/* Allowed term: {selectedClientForBills.maxDueDays} Days &bull; */} {selectedClientForBills.address}
                       </p>
                     </div>
                   </div>
-                  
+
                   {/* Quick stats & Record Payment button */}
                   <div className="flex items-center space-x-3">
                     <button
@@ -2983,7 +2986,7 @@ interface GroupedSale {
                             {checkedCount} Selected
                           </span>
                         )}
-                        
+
                         <button
                           onClick={shareWhatsAppLedger}
                           className="flex items-center px-3 py-1.5 border border-zinc-200 hover:border-emerald-250 hover:bg-emerald-50/20 text-emerald-700 bg-white text-2xs font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
@@ -3070,7 +3073,8 @@ interface GroupedSale {
                           <th className="px-3 py-2 text-right font-semibold">Received</th>
                           <th className="px-3 py-2 text-right font-semibold">Due</th>
                           <th className="px-3 py-2 text-center font-semibold">Days Elapsed</th>
-                          <th className="px-3 py-2 text-center font-semibold">Credit Limit</th>
+                          {/* Credit term limit commented out */}
+                          {/* <th className="px-3 py-2 text-center font-semibold">Credit Limit</th> */}
                           <th className="px-3 py-2 text-center font-semibold">Payment Status</th>
                           <th className="px-3 py-2 text-right font-semibold">Actions</th>
                         </tr>
@@ -3079,8 +3083,10 @@ interface GroupedSale {
                         {groupedClientInvoices.map((group) => {
                           const isBulk = group.billNumber?.startsWith('BULK') || group.items.some((i: any) => (i.product?.name || '').toLowerCase().includes('bulk'));
                           const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(group.date).getTime()) / (1000 * 60 * 60 * 24)));
-                          const limitDays = selectedClientForBills?.maxDueDays || group.items[0]?.client?.maxDueDays || 30;
-                          const daysElapsed = group.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+                          // Credit term limit commented out: show total days elapsed since bill creation date
+                          // const limitDays = selectedClientForBills?.maxDueDays || group.items[0]?.client?.maxDueDays || 30;
+                          // const daysElapsed = group.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+                          const daysElapsed = group.isPaid ? 0 : totalDays;
                           const isOverdue = !group.isPaid && daysElapsed > 0;
                           const isGroupChecked = group.items.length > 0 && group.items.every((s) => checkedInvoices[s.id]);
 
@@ -3168,9 +3174,10 @@ interface GroupedSale {
                               <td className={`px-3 py-2 text-center font-mono font-bold text-xs align-top ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
                                 {daysElapsed} day(s)
                               </td>
-                              <td className="px-3 py-2 text-center font-mono font-medium text-xs text-zinc-500 align-top">
+                              {/* Credit term limit commented out */}
+                              {/* <td className="px-3 py-2 text-center font-mono font-medium text-xs text-zinc-500 align-top">
                                 {selectedClientForBills?.maxDueDays || 30} Days
-                              </td>
+                              </td> */}
                               <td className="px-3 py-2 text-center align-top">
                                 <button
                                   onClick={async () => {
@@ -3181,11 +3188,10 @@ interface GroupedSale {
                                     queryClient.invalidateQueries({ queryKey: ['client-ledgers'] });
                                     queryClient.invalidateQueries({ queryKey: ['ledgers'] });
                                   }}
-                                  className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer inline-flex items-center space-x-1 ${
-                                    group.isPaid
+                                  className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer inline-flex items-center space-x-1 ${group.isPaid
                                       ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                       : 'bg-rose-100 text-rose-800 border-rose-200'
-                                  }`}
+                                    }`}
                                   title="Click to toggle payment status for this bill"
                                 >
                                   <span className={`h-1.5 w-1.5 rounded-full ${group.isPaid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
@@ -3320,7 +3326,7 @@ interface GroupedSale {
                 })()}
               </div>
 
-              
+
             </>
           )}
         </div>
@@ -3357,20 +3363,29 @@ interface GroupedSale {
                     <th className="px-3 py-2">Billing Address</th>
                     <th className="px-3 py-2">State</th>
                     <th className="px-3 py-2">Pincode</th>
-                    <th className="px-3 py-2 text-right font-semibold">Max Due Days</th>
+                    {/* Credit term limit commented out */}
+                    {/* <th className="px-3 py-2 text-right font-semibold">Max Due Days</th> */}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100 bg-white text-zinc-700">
                   {clients?.map((c) => (
                     <tr key={c.id} className="hover:bg-zinc-50/10 transition-colors">
-                      <td className="px-3 py-2 font-bold text-zinc-900">{c.name}</td>
+                      <td className="px-3 py-2">
+                        <div className="font-bold text-zinc-900">{c.name}</div>
+                        {c.gstNumber && (
+                          <div className="text-[10px] font-mono font-semibold text-indigo-600 mt-0.5">
+                            GSTIN: {c.gstNumber}
+                          </div>
+                        )}
+                      </td>
                       <td className="px-3 py-2 text-zinc-500 font-medium text-xs">{c.mobileNumber}</td>
                       <td className="px-3 py-2 text-zinc-500 text-xs">{c.address}</td>
                       <td className="px-3 py-2 text-zinc-700 text-xs font-semibold">{c.state}</td>
                       <td className="px-3 py-2 text-zinc-700 font-mono text-xs">{c.pincode}</td>
-                      <td className="px-3 py-2 text-right font-bold text-zinc-800 font-mono text-xs">
+                      {/* Credit term limit commented out */}
+                      {/* <td className="px-3 py-2 text-right font-bold text-zinc-800 font-mono text-xs">
                         {c.maxDueDays} Days
-                      </td>
+                      </td> */}
                     </tr>
                   ))}
                 </tbody>
@@ -3408,24 +3423,24 @@ interface GroupedSale {
                 <FiDownload className="mr-1.5 h-4 w-4 text-emerald-600" /> Export Excel
               </button>
               <button
-              onClick={() => {
-                setEditingProduct(null);
-                setProductForm({
-                  name: '',
-                  hsnCode: '',
-                  purchasePrice: '',
-                  sellingPrice: '',
-                  gstRate: 18,
-                  unit: '',
-                  productFrom: 'GST',
-                  inventory: ''
-                });
-                setIsProductModalOpen(true);
-              }}
-              className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-950 hover:bg-zinc-800 rounded-xl shadow-sm hover:shadow transition-all cursor-pointer"
-            >
-              <FiPlus className="mr-1.5 h-4 w-4" /> Add Product
-            </button>
+                onClick={() => {
+                  setEditingProduct(null);
+                  setProductForm({
+                    name: '',
+                    hsnCode: '',
+                    purchasePrice: '',
+                    sellingPrice: '',
+                    gstRate: 18,
+                    unit: '',
+                    productFrom: 'GST',
+                    inventory: ''
+                  });
+                  setIsProductModalOpen(true);
+                }}
+                className="flex items-center px-4 py-2 text-xs font-semibold text-white bg-zinc-950 hover:bg-zinc-800 rounded-xl shadow-sm hover:shadow transition-all cursor-pointer"
+              >
+                <FiPlus className="mr-1.5 h-4 w-4" /> Add Product
+              </button>
             </div>
           </div>
 
@@ -3466,9 +3481,8 @@ interface GroupedSale {
                       </td>
                       <td className="px-3 py-2 text-right">
                         <span
-                          className={`font-semibold text-xs ${
-                            prod.inventory < 10 ? 'text-rose-600 font-bold bg-rose-50 border border-rose-100 px-1.5 py-0.5 rounded-md' : 'text-zinc-700'
-                          }`}
+                          className={`font-semibold text-xs ${prod.inventory < 10 ? 'text-rose-600 font-bold bg-rose-50 border border-rose-100 px-1.5 py-0.5 rounded-md' : 'text-zinc-700'
+                            }`}
                         >
                           {prod.inventory} {prod.unit}s
                         </span>
@@ -3778,7 +3792,7 @@ interface GroupedSale {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-600 mb-1.5">
                     Mobile Number
@@ -3800,7 +3814,8 @@ interface GroupedSale {
                     </p>
                   )}
                 </div>
-                <div>
+                {/* Credit term limit commented out */}
+                {/* <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-600 mb-1.5">
                     Max Due Cycle (Days)
                   </label>
@@ -3811,7 +3826,7 @@ interface GroupedSale {
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono"
                     required
                   />
-                </div>
+                </div> */}
               </div>
 
               <div>
@@ -4052,10 +4067,10 @@ interface GroupedSale {
                           key={p.id}
                           type="button"
                           onMouseDown={() => {
-                            setEditSaleForm({ 
-                              ...editSaleForm, 
+                            setEditSaleForm({
+                              ...editSaleForm,
                               productId: p.id.toString(),
-                              amount: editSaleForm.quantity * p.purchasePrice 
+                              amount: editSaleForm.quantity * p.purchasePrice
                             });
                             setEditSaleProductSearch(p.name);
                             setIsEditSaleProductDropdownOpen(false);
@@ -4093,8 +4108,8 @@ interface GroupedSale {
                       const qty = Number(e.target.value);
                       const p = (products || []).find((prod) => prod.id === Number(editSaleForm.productId));
                       const rate = p ? p.purchasePrice : 0;
-                      setEditSaleForm({ 
-                        ...editSaleForm, 
+                      setEditSaleForm({
+                        ...editSaleForm,
                         quantity: qty,
                         amount: Math.round(qty * rate)
                       });

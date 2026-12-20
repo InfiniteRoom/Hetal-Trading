@@ -16,6 +16,7 @@ import UnitsTab from './components/UnitsTab';
 import ExpensesTab from './components/ExpensesTab';
 import UnitSelectDropdown from '@/components/UnitSelectDropdown';
 import { usePathname } from 'next/navigation';
+import Link from 'next/link';
 import * as XLSX from 'xlsx';
 import { formatCurrency, formatAmount, toTitleCase, sanitizeIndianPincode, isValidIndianPincode, sanitizeIndianPhone, isValidIndianPhone, INDIAN_STATES, normalizeIndianState, isValidPincodeForState, sanitizeGstNumber, isValidGstNumber } from '@/lib/formatters';
 import { exportCustomerDuesToExcel, exportProductsToExcel } from '@/lib/excelExport';
@@ -1782,9 +1783,11 @@ function AdminDashboard() {
   // WhatsApp statements & shares
   const shareWhatsApp = (sale: any) => {
     const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
-    const limitDays = sale.client?.maxDueDays || selectedClientForBills?.maxDueDays || 30;
-    const days = sale.isPaid ? 0 : Math.max(0, totalDays - limitDays);
-    const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} days overdue)`;
+    // Credit term limit commented out: show total days elapsed since bill creation date
+    // const limitDays = sale.client?.maxDueDays || selectedClientForBills?.maxDueDays || 30;
+    // const days = sale.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+    const days = sale.isPaid ? 0 : totalDays;
+    const statusText = sale.isPaid ? '✅ PAID' : `❌ OUTSTANDING DUE (${days} day(s))`;
     const isExpense = sale.product?.productFrom === 'Expense';
     const text = 
       (isExpense ? `*Expense Bill*\n` : `*Hetal Trading Co. Invoice*\n`) +
@@ -1828,13 +1831,15 @@ function AdminDashboard() {
       statementText = `*Recent Outstanding Bills:*\n`;
       recentUnpaid.forEach((s) => {
         const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-        const limitDays = selectedClientForBills?.maxDueDays || s.client?.maxDueDays || 30;
-        const days = Math.max(0, totalDays - limitDays);
+        // Credit term limit commented out: show total days elapsed since bill creation date
+        // const limitDays = selectedClientForBills?.maxDueDays || s.client?.maxDueDays || 30;
+        // const days = Math.max(0, totalDays - limitDays);
+        const days = totalDays;
         const effectiveReceived = s.receivedAmount || 0;
         const totalDebit = s.amount + s.extraCharges;
         const outstanding = Math.max(0, totalDebit - effectiveReceived);
         statementText += 
-          `• *Bill #${s.billNumber}* (${formatDate(s.date)}): ₹${outstanding.toFixed(2)} DUE (${days} days overdue)\n`;
+          `• *Bill #${s.billNumber}* (${formatDate(s.date)}): ₹${outstanding.toFixed(2)} DUE (${days} day(s) )\n`;
       });
       if (clientSales.filter(s => !s.isPaid).length > 5) {
         statementText += `• ...and ${clientSales.filter(s => !s.isPaid).length - 5} more.\n`;
@@ -1892,8 +1897,10 @@ function AdminDashboard() {
     if (clientSales.length > 0) {
       clientSales.forEach((s: any) => {
         const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-        const limitDays = selectedClientForBills?.maxDueDays || s.client?.maxDueDays || 30;
-        const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+        // Credit term limit commented out: show total days elapsed since bill creation date
+        // const limitDays = selectedClientForBills?.maxDueDays || s.client?.maxDueDays || 30;
+        // const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+        const days = s.isPaid ? 0 : totalDays;
         const effectiveReceived = s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0);
         aoa.push([
           formatDate(s.date),
@@ -1980,8 +1987,10 @@ function AdminDashboard() {
   const exportToExcelTotal = () => {
     const exportData = salesHistoryList.map((s) => {
       const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-      const limitDays = s.client?.maxDueDays || 30;
-      const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+      // Credit term limit commented out: show total days elapsed since bill creation date
+      // const limitDays = s.client?.maxDueDays || 30;
+      // const days = s.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+      const days = s.isPaid ? 0 : totalDays;
       return {
         'Bill Number': s.billNumber,
         'Date': formatDate(s.date),
@@ -2456,6 +2465,14 @@ function AdminDashboard() {
     return summaryMap;
   }, [vendors, purchases, vendorPayments, groupedPurchases, purchaseReturnsList]);
 
+  const totalVendorDue = useMemo(() => {
+    return Object.values(vendorFinancialSummaries).reduce((sum, s) => sum + Math.max(0, s.due || 0), 0);
+  }, [vendorFinancialSummaries]);
+
+  const vendorsWithDueCount = useMemo(() => {
+    return Object.values(vendorFinancialSummaries).filter((s) => (s.due || 0) > 0).length;
+  }, [vendorFinancialSummaries]);
+
   const vendorGroupedPurchases = useMemo(() => {
     if (!selectedVendorForDetail) return [];
     return groupedPurchases.filter(gp => gp.vendorId === selectedVendorForDetail.id);
@@ -2834,7 +2851,7 @@ function AdminDashboard() {
                 <h4 className="text-xs font-black uppercase tracking-wider text-[#0B2747]">Business Financials</h4>
               </div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
               <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
                 <span className="text-[9px] font-bold text-zinc-400 block uppercase">Stock Valuation</span>
                 <span className="font-mono font-bold text-indigo-700">₹{inventoryValuation.activeVal.toFixed(2)}</span>
@@ -2851,10 +2868,32 @@ function AdminDashboard() {
                 <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Profit</span>
                 <span className={`font-mono font-bold ${selectedMonthData.monthProfit < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>₹{selectedMonthData.monthProfit.toFixed(2)}</span>
               </div>
-              <div className="bg-zinc-50/80 p-2.5 rounded-xl border border-zinc-150">
-                <span className="text-[9px] font-bold text-zinc-400 block uppercase">Month Dues</span>
-                <span className="font-mono font-bold text-rose-700">₹{selectedMonthData.outstandingDues.toFixed(2)}</span>
-              </div>
+              <Link
+                href="/admin/bills"
+                className="group bg-rose-50/60 hover:bg-rose-50 p-2.5 rounded-xl border border-rose-200/80 hover:border-rose-300 transition-all block"
+                title="View customer pending dues and invoices"
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[9px] font-bold text-rose-600 uppercase">Customer Dues (Month)</span>
+                  <span className="text-[10px] font-bold text-rose-500 group-hover:translate-x-0.5 transition-transform">&rarr;</span>
+                </div>
+                <span className="font-mono font-bold text-rose-700 block">₹{selectedMonthData.outstandingDues.toFixed(2)}</span>
+                <span className="text-[9px] font-semibold text-rose-500/80 block mt-0.5">Pending to receive</span>
+              </Link>
+              <Link
+                href="/admin/vendors"
+                className="group bg-amber-50/60 hover:bg-amber-50 p-2.5 rounded-xl border border-amber-200/80 hover:border-amber-300 transition-all block"
+                title="View vendor payable dues"
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[9px] font-bold text-amber-700 uppercase">Vendor Dues (Total)</span>
+                  <span className="text-[10px] font-bold text-amber-600 group-hover:translate-x-0.5 transition-transform">&rarr;</span>
+                </div>
+                <span className="font-mono font-bold text-amber-800 block">₹{totalVendorDue.toFixed(2)}</span>
+                <span className="text-[9px] font-semibold text-amber-600/90 block mt-0.5">
+                  To pay ({vendorsWithDueCount} vendor{vendorsWithDueCount === 1 ? '' : 's'})
+                </span>
+              </Link>
             </div>
           </div>
 
@@ -2963,7 +3002,7 @@ function AdminDashboard() {
               <div className="flex justify-between items-center">
                 <div>
                   <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wider">Oldest Pending Bills</h3>
-                  <p className="text-xs text-zinc-400 mt-1">Pending payments logs exceeding credit limits or standard terms.</p>
+                  <p className="text-xs text-zinc-400 mt-1">Pending payment logs showing days elapsed since bill creation date.</p>
                 </div>
                 {dashboardDeptTab !== 'ALL' && (
                   <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md uppercase ${dashboardDeptTab === 'GST' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
@@ -2985,8 +3024,10 @@ function AdminDashboard() {
 
                   return oldest.map((sale) => {
                     const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(sale.date).getTime()) / (1000 * 60 * 60 * 24)));
-                    const limitDays = sale.client?.maxDueDays || 30;
-                    const days = Math.max(0, totalDays - limitDays);
+                    // Credit term limit commented out: show total days elapsed since bill creation date
+                    // const limitDays = sale.client?.maxDueDays || 30;
+                    // const days = Math.max(0, totalDays - limitDays);
+                    const days = totalDays;
                     const dept = sale.product?.productFrom || 'GST';
                     return (
                       <div key={sale.id} className="flex justify-between items-center p-3.5 border border-zinc-150 rounded-xl">
@@ -3487,8 +3528,10 @@ function AdminDashboard() {
                         const pendingCount = dueSales.length;
                         const hasOverdue = dueSales.some((s) => {
                           const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-                          const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
-                          return totalDays > limitDays;
+                          // Credit term limit commented out
+                          // const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
+                          // return totalDays > limitDays;
+                          return totalDays > 0;
                         });
                         return { client, pendingCount, gstDue, expenseDue, totalDue, hasOverdue };
                       }).filter((cs) => cs.client.name.toLowerCase().includes(billSearchQuery.toLowerCase()))
@@ -3536,7 +3579,8 @@ function AdminDashboard() {
                           <th className="px-3 py-2 text-left">Customer Name</th>
                           <th className="px-3 py-2 text-center">Outstanding Bills</th>
                           <th className="px-3 py-2 text-right">Total Due Payment</th>
-                          <th className="px-3 py-2 text-center">Allowed Terms Limit</th>
+                          {/* Credit term limit commented out */}
+                          {/* <th className="px-3 py-2 text-center">Allowed Terms Limit</th> */}
                           <th className="px-3 py-2 text-center">Credit Status</th>
                           <th className="px-3 py-2 text-right">Action</th>
                         </tr>
@@ -3568,8 +3612,10 @@ function AdminDashboard() {
 
                             const hasOverdue = dueSales.some((s) => {
                               const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-                              const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
-                              return totalDays > limitDays;
+                              // Credit term limit commented out
+                              // const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
+                              // return totalDays > limitDays;
+                              return totalDays > 0;
                             });
 
                             return { client, pendingCount, gstDue, expenseDue, totalDue, hasOverdue };
@@ -3584,7 +3630,7 @@ function AdminDashboard() {
                           if (sortedSummary.length === 0) {
                             return (
                               <tr>
-                                <td colSpan={6} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                                <td colSpan={5} className="px-6 py-12 text-center text-zinc-500 font-semibold">
                                   No customer records match the search lookup.
                                 </td>
                               </tr>
@@ -3615,9 +3661,10 @@ function AdminDashboard() {
                               <td className="px-3 py-2 text-right font-bold font-mono text-xs text-zinc-900 font-bold">
                                 {formatCurrency(totalDue)}
                               </td>
-                              <td className="px-3 py-2 text-center text-zinc-600 font-mono text-xs">
+                              {/* Credit term limit commented out */}
+                              {/* <td className="px-3 py-2 text-center text-zinc-600 font-mono text-xs">
                                 {client.maxDueDays}
-                              </td>
+                              </td> */}
                               <td className="px-3 py-2 text-center">
                                 <span
                                   className={`inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ${
@@ -3709,7 +3756,8 @@ function AdminDashboard() {
                         {selectedClientForBills.name} Invoices
                       </h2>
                       <p className="text-[10px] text-zinc-500 mt-0.5">
-                        Allowed term: {selectedClientForBills.maxDueDays} Days &bull; {selectedClientForBills.address}
+                        {/* Credit term limit commented out */}
+                        {/* Allowed term: {selectedClientForBills.maxDueDays} Days &bull; */} {selectedClientForBills.address}
                       </p>
                     </div>
                   </div>
@@ -3886,7 +3934,8 @@ function AdminDashboard() {
                           <th className="px-3 py-2 text-right font-semibold">Received</th>
                           <th className="px-3 py-2 text-right font-semibold">Due</th>
                           <th className="px-3 py-2 text-center font-semibold">Days Elapsed</th>
-                          <th className="px-3 py-2 text-center font-semibold">Credit Limit</th>
+                          {/* Credit term limit commented out */}
+                          {/* <th className="px-3 py-2 text-center font-semibold">Credit Limit</th> */}
                           <th className="px-3 py-2 text-center font-semibold">Payment Status</th>
                           <th className="px-3 py-2 text-right font-semibold">Actions</th>
                         </tr>
@@ -3895,8 +3944,10 @@ function AdminDashboard() {
                         {groupedClientInvoices.map((group) => {
                           const isBulk = group.billNumber?.startsWith('BULK') || group.items.some((i: any) => (i.product?.name || '').toLowerCase().includes('bulk'));
                           const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(group.date).getTime()) / (1000 * 60 * 60 * 24)));
-                          const limitDays = selectedClientForBills?.maxDueDays || group.items[0]?.client?.maxDueDays || 30;
-                          const daysElapsed = group.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+                          // Credit term limit commented out: show total days elapsed since bill creation date
+                          // const limitDays = selectedClientForBills?.maxDueDays || group.items[0]?.client?.maxDueDays || 30;
+                          // const daysElapsed = group.isPaid ? 0 : Math.max(0, totalDays - limitDays);
+                          const daysElapsed = group.isPaid ? 0 : totalDays;
                           const isOverdue = !group.isPaid && daysElapsed > 0;
                           const isGroupChecked = group.items.length > 0 && group.items.every((s) => checkedInvoices[s.id]);
 
@@ -3984,9 +4035,10 @@ function AdminDashboard() {
                               <td className={`px-3 py-2 text-center font-mono font-bold text-xs align-top ${isOverdue ? 'text-rose-600' : 'text-zinc-500'}`}>
                                 {daysElapsed} day(s)
                               </td>
-                              <td className="px-3 py-2 text-center font-mono font-medium text-xs text-zinc-500 align-top">
+                              {/* Credit term limit commented out */}
+                              {/* <td className="px-3 py-2 text-center font-mono font-medium text-xs text-zinc-500 align-top">
                                 {selectedClientForBills?.maxDueDays || 30} Days
-                              </td>
+                              </td> */}
                               <td className="px-3 py-2 text-center align-top">
                                 <button
                                   onClick={async () => {
@@ -4207,7 +4259,8 @@ function AdminDashboard() {
                       <th className="px-3 py-2">Customer Name</th>
                       <th className="px-3 py-2">Contact Phone</th>
                       <th className="px-3 py-2">Billing Address</th>
-                      <th className="px-3 py-2 text-center">Credit Term Limit</th>
+                      {/* Credit term limit commented out */}
+                      {/* <th className="px-3 py-2 text-center">Credit Term Limit</th> */}
                       <th className="px-3 py-2 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -4215,13 +4268,14 @@ function AdminDashboard() {
                     {(() => {
                       const filtered = clients.filter((c) =>
                         c.name.toLowerCase().includes(clientSearchQuery.toLowerCase()) ||
-                        c.mobileNumber.includes(clientSearchQuery)
+                        c.mobileNumber.includes(clientSearchQuery) ||
+                        (c.gstNumber && c.gstNumber.toLowerCase().includes(clientSearchQuery.toLowerCase()))
                       );
 
                       if (filtered.length === 0) {
                         return (
                           <tr>
-                            <td colSpan={5} className="px-6 py-12 text-center text-zinc-500 font-semibold">
+                            <td colSpan={4} className="px-6 py-12 text-center text-zinc-500 font-semibold">
                               No clients match the query lookup.
                             </td>
                           </tr>
@@ -4230,7 +4284,14 @@ function AdminDashboard() {
 
                       return filtered.map((cust) => (
                         <tr key={cust.id} className="hover:bg-zinc-50/10 transition-colors">
-                          <td className="px-3 py-2 font-bold text-zinc-900">{cust.name}</td>
+                          <td className="px-3 py-2">
+                            <div className="font-bold text-zinc-900">{cust.name}</div>
+                            {cust.gstNumber && (
+                              <div className="text-[10px] font-mono font-semibold text-indigo-600 mt-0.5">
+                                GSTIN: {cust.gstNumber}
+                              </div>
+                            )}
+                          </td>
                           <td className="px-3 py-2 text-zinc-550 font-medium text-xs font-mono">
                             <span className="flex items-center">
                               <span className="mr-1.5 text-zinc-600">📞</span>
@@ -4246,9 +4307,10 @@ function AdminDashboard() {
                               </div>
                             </span>
                           </td>
-                          <td className="px-3 py-2 text-center font-bold text-zinc-900 font-mono text-xs">
+                          {/* Credit term limit commented out */}
+                          {/* <td className="px-3 py-2 text-center font-bold text-zinc-900 font-mono text-xs">
                             {cust.maxDueDays} Days
-                          </td>
+                          </td> */}
                           <td className="px-3 py-2 text-right">
                             <div className="flex items-center justify-end space-x-3">
                               <button
@@ -6227,7 +6289,7 @@ function AdminDashboard() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     Mobile Number
@@ -6249,7 +6311,8 @@ function AdminDashboard() {
                     </p>
                   )}
                 </div>
-                <div>
+                {/* Credit term limit commented out */}
+                {/* <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">
                     Credit Limit (Days)
                   </label>
@@ -6260,7 +6323,7 @@ function AdminDashboard() {
                     className="w-full px-3.5 py-2 border border-zinc-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1BA8E6]/10 focus:border-[#1BA8E6] transition-colors font-medium text-zinc-800 font-mono bg-white"
                     required
                   />
-                </div>
+                </div> */}
               </div>
 
               <div>
