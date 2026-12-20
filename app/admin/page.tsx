@@ -2813,25 +2813,25 @@ function AdminDashboard() {
       {activeTab === 'dashboard' && (
         <div className="space-y-6 animate-in fade-in duration-300">
           {/* Header & Department / Month Filter Bar */}
-          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-zinc-200/80 shadow-sm flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 sm:gap-4">
             <div>
-              <h2 className="text-base font-bold text-zinc-900 flex items-center gap-2">
-                <span>Month Summary & Performance Metrics</span>
-                <span className="text-xs bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full font-bold">
+              <h2 className="text-sm sm:text-base font-bold text-zinc-900 flex flex-wrap items-center gap-2">
+                <span>Month Summary &amp; Performance Metrics</span>
+                <span className="text-[11px] sm:text-xs bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
                   {selectedMonthData.label}
                 </span>
               </h2>
-              <p className="text-xs text-zinc-400 mt-0.5">Filter financial summary metrics by month.</p>
+              <p className="text-[11px] sm:text-xs text-zinc-400 mt-0.5">Filter financial summary metrics by month.</p>
             </div>
             
-            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full lg:w-auto">
               {/* Selected Month Dropdown */}
-              <div className="flex items-center space-x-2">
-                <span className="text-xs font-semibold text-zinc-500">Selected Month:</span>
+              <div className="flex items-center space-x-2 w-full sm:w-auto">
+                <span className="text-xs font-semibold text-zinc-500 whitespace-nowrap">Selected Month:</span>
                 <select
                   value={selectedMonthFilter}
                   onChange={(e) => setSelectedMonthFilter(e.target.value)}
-                  className="text-xs font-bold border border-zinc-300 rounded-xl px-3 py-2 text-zinc-800 bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6] cursor-pointer"
+                  className="flex-1 sm:flex-none text-xs font-bold border border-zinc-300 rounded-xl px-3 py-2 text-zinc-800 bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-[#1BA8E6] cursor-pointer"
                 >
                   {monthlyLogs.map((log) => (
                     <option key={log.key} value={log.key}>
@@ -2898,34 +2898,34 @@ function AdminDashboard() {
           </div>
 
           {/* 7 Summary stats widgets */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4">
-            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
-              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Inventory Purchase Price</span>
-              <span className="text-xl font-black text-blue-600 font-mono block">₹{inventoryValuation.activeVal.toFixed(2)}</span>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7 gap-3 sm:gap-4">
+            <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1 min-w-0">
+              <span className="text-[9px] sm:text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Inventory Purchase Price</span>
+              <span className="text-sm sm:text-lg xl:text-xl font-black text-blue-600 font-mono block break-all">₹{inventoryValuation.activeVal.toFixed(2)}</span>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
-              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Sale of {selectedMonthData.label}</span>
-              <span className="text-xl font-black text-sky-600 font-mono block">₹{selectedMonthData.totalSales.toFixed(2)}</span>
+            <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1 min-w-0">
+              <span className="text-[9px] sm:text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Sale of {selectedMonthData.label}</span>
+              <span className="text-sm sm:text-lg xl:text-xl font-black text-sky-600 font-mono block break-all">₹{selectedMonthData.totalSales.toFixed(2)}</span>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
-              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Purchase Price of Sold Stock</span>
-              <span className="text-xl font-black text-amber-600 font-mono block">₹{selectedMonthData.soldStockCost.toFixed(2)}</span>
+            <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1 min-w-0">
+              <span className="text-[9px] sm:text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Purchase Price of Sold Stock</span>
+              <span className="text-sm sm:text-lg xl:text-xl font-black text-amber-600 font-mono block break-all">₹{selectedMonthData.soldStockCost.toFixed(2)}</span>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
-              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Month Expenses</span>
-              <span className="text-xl font-black text-orange-600 font-mono block">₹{selectedMonthData.monthExpenses.toFixed(2)}</span>
+            <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1 min-w-0">
+              <span className="text-[9px] sm:text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Month Expenses</span>
+              <span className="text-sm sm:text-lg xl:text-xl font-black text-orange-600 font-mono block break-all">₹{selectedMonthData.monthExpenses.toFixed(2)}</span>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
-              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Month Profit</span>
-              <span className={`text-xl font-black font-mono block ${selectedMonthData.monthProfit < 0 ? 'text-rose-600' : 'text-[#1BA8E6]'}`}>₹{selectedMonthData.monthProfit.toFixed(2)}</span>
+            <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1 min-w-0">
+              <span className="text-[9px] sm:text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Month Profit</span>
+              <span className={`text-sm sm:text-lg xl:text-xl font-black font-mono block break-all ${selectedMonthData.monthProfit < 0 ? 'text-rose-600' : 'text-[#1BA8E6]'}`}>₹{selectedMonthData.monthProfit.toFixed(2)}</span>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
-              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Month Outstanding Dues</span>
-              <span className="text-xl font-black text-rose-600 font-mono block">₹{selectedMonthData.outstandingDues.toFixed(2)}</span>
+            <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1 min-w-0">
+              <span className="text-[9px] sm:text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Month Outstanding Dues</span>
+              <span className="text-sm sm:text-lg xl:text-xl font-black text-rose-600 font-mono block break-all">₹{selectedMonthData.outstandingDues.toFixed(2)}</span>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1">
-              <span className="text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Month Revenue</span>
-              <span className={`text-xl font-black font-mono block ${selectedMonthData.monthRevenue < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>₹{selectedMonthData.monthRevenue.toFixed(2)}</span>
+            <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-zinc-200/80 shadow-sm space-y-1 min-w-0 col-span-2 sm:col-span-1">
+              <span className="text-[9px] sm:text-[10px] text-zinc-400 block font-bold uppercase tracking-wider">Total Month Revenue</span>
+              <span className={`text-sm sm:text-lg xl:text-xl font-black font-mono block break-all ${selectedMonthData.monthRevenue < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>₹{selectedMonthData.monthRevenue.toFixed(2)}</span>
             </div>
           </div>
 

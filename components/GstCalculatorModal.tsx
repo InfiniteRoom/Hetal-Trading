@@ -82,29 +82,29 @@ export default function GstCalculatorModal({ isOpen, onClose }: GstCalculatorMod
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-2xl shadow-2xl border border-zinc-200 w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-3 sm:p-4">
+      <div className="bg-white rounded-2xl shadow-2xl border border-zinc-200 w-full max-w-md max-h-[92dvh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-zinc-100 flex items-center justify-between bg-zinc-50/60">
+        <div className="shrink-0 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-zinc-100 flex items-center justify-between bg-zinc-50/60">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#0B2747] text-white flex items-center justify-center shadow-xs">
+            <div className="w-8 h-8 rounded-xl bg-[#0B2747] text-white flex items-center justify-center shadow-xs shrink-0">
               <FiPercent className="h-4 w-4 text-[#1BA8E6]" />
             </div>
             <div>
-              <h3 className="text-sm font-extrabold text-[#0B2747] uppercase tracking-wider">GST Calculator</h3>
-              <p className="text-[11px] text-zinc-400 font-medium">Add or deduct GST tax instantly</p>
+              <h3 className="text-xs sm:text-sm font-extrabold text-[#0B2747] uppercase tracking-wider">GST Calculator</h3>
+              <p className="text-[10px] sm:text-[11px] text-zinc-400 font-medium">Add or deduct GST tax instantly</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-zinc-400 hover:text-zinc-700 text-xl font-bold leading-none cursor-pointer"
+            className="text-zinc-400 hover:text-zinc-700 text-2xl font-bold leading-none cursor-pointer p-1"
           >
             &times;
           </button>
         </div>
 
-        <div className="p-6 space-y-5">
+        <div className="p-4 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto flex-1">
           {/* Step 1: Mode Toggle */}
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">

@@ -125,29 +125,40 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F8FC] flex flex-col font-sans antialiased selection:bg-[#1BA8E6]/20 selection:text-[#0B2747]">
+    <div className="min-h-screen overflow-x-hidden bg-[#F4F8FC] flex flex-col font-sans antialiased selection:bg-[#1BA8E6]/20 selection:text-[#0B2747]">
       {/* Brand Accent Top Bar */}
       <div className="h-1 w-full bg-gradient-to-r from-[#0B2747] via-[#1BA8E6] to-[#EF9322] sticky top-0 z-50" />
       {/* Premium Sticky Header */}
-      <header className="sticky top-1 z-40 w-full border-b border-[#0B2747]/10 bg-white/90 backdrop-blur-md transition-all duration-300 shadow-2xs">
-        <div className="w-full px-2 sm:px-4">
-          <div className="flex h-16 items-center justify-between">
-            {/* Left: Brand Logo & Indicator */}
-            <div className="flex items-center space-x-8">
-              <Link href={mainLinks[0]?.href || '/'} className="flex items-center space-x-2.5 group">
-                <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-9 w-9 rounded-xl shadow-md object-contain bg-white border border-[#1BA8E6]/30 p-0.5 group-hover:scale-105 transition-transform duration-300" />
-                <div className="flex flex-col">
-                  <span className="text-sm font-extrabold tracking-tight text-[#0B2747] group-hover:text-[#133863] transition-colors">
+      <header className="sticky top-1 z-40 w-full border-b border-[#0B2747]/10 bg-white/95 backdrop-blur-md transition-all duration-300 shadow-2xs">
+        <div className="w-full px-3 sm:px-4 lg:px-6">
+          <div className="relative flex h-14 sm:h-16 items-center justify-between gap-2">
+            {/* Left: Mobile/Tablet Hamburger (left of logo) OR Desktop Logo + Nav */}
+            <div className="flex items-center gap-2 xl:gap-6 min-w-0">
+              {/* Hamburger Menu Trigger (shown below xl so 768px & 1024px never clip) */}
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                aria-label="Toggle navigation menu"
+                className="flex xl:hidden items-center justify-center p-2 -ml-1 rounded-xl text-[#0B2747] hover:bg-[#1BA8E6]/10 transition-colors cursor-pointer shrink-0"
+              >
+                {isMobileMenuOpen ? <FiX className="h-5 w-5" /> : <FiMenu className="h-5 w-5" />}
+              </button>
+
+              {/* Desktop Logo (left-aligned on xl+) */}
+              <Link href={mainLinks[0]?.href || '/'} className="hidden xl:flex items-center space-x-2.5 group shrink-0">
+                <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-9 w-9 rounded-xl shadow-md object-contain bg-white border border-[#1BA8E6]/30 p-0.5 group-hover:scale-105 transition-transform duration-300 shrink-0" />
+                <div className="flex flex-col leading-tight">
+                  <span className="text-sm font-extrabold tracking-tight text-[#0B2747] group-hover:text-[#133863] transition-colors whitespace-nowrap">
                     Hetal Trading Co.
                   </span>
-                  <span className="text-[10px] font-bold text-[#1BA8E6] tracking-wider uppercase -mt-0.5">
+                  <span className="text-[9.5px] font-bold text-[#1BA8E6] tracking-wider uppercase whitespace-nowrap">
                     Paints <span className="text-[#EF9322]">&bull;</span> Water Tanks <span className="text-[#EF9322]">&bull;</span> Hardware
                   </span>
                 </div>
               </Link>
 
-              {/* Center: Desktop Navigation Tabs */}
-              <nav className="hidden md:flex items-center space-x-1">
+              {/* Desktop Navigation Tabs (xl+ only to prevent overflow on 1024px/768px) */}
+              <nav className="hidden xl:flex items-center gap-1">
                 {mainLinks.map((item) => {
                   const Icon = item.icon;
                   const active = isTabActive(item.tab);
@@ -155,13 +166,13 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
                     <Link
                       key={item.name}
                       href={item.href}
-                      className={`flex items-center px-4 py-2 text-sm font-semibold rounded-xl transition-all duration-200 ${
+                      className={`flex items-center px-3 py-2 text-[13px] font-semibold rounded-xl transition-all duration-200 whitespace-nowrap shrink-0 ${
                         active
                           ? 'bg-[#0B2747] text-white shadow-sm shadow-[#0B2747]/20'
                           : 'text-[#0B2747]/70 hover:bg-[#1BA8E6]/10 hover:text-[#0B2747]'
                       }`}
                     >
-                      <Icon className={`mr-2 h-4 w-4 ${active ? 'text-[#1BA8E6]' : ''}`} />
+                      <Icon className={`mr-1.5 h-4 w-4 shrink-0 ${active ? 'text-[#1BA8E6]' : ''}`} />
                       {item.name}
                     </Link>
                   );
@@ -169,16 +180,16 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
 
                 {/* Masters Dropdown */}
                 {mastersLinks.length > 0 && (
-                  <div className="relative">
+                  <div className="relative shrink-0">
                     <button
                       onClick={() => setIsMastersOpen(!isMastersOpen)}
-                      className={`flex items-center px-4 py-2 text-sm font-semibold rounded-xl transition-all duration-200 ${
+                      className={`flex items-center px-3 py-2 text-[13px] font-semibold rounded-xl transition-all duration-200 whitespace-nowrap cursor-pointer ${
                         mastersLinks.some(link => isTabActive(link.tab))
                           ? 'bg-[#0B2747] text-white shadow-sm shadow-[#0B2747]/20'
                           : 'text-[#0B2747]/70 hover:bg-[#1BA8E6]/10 hover:text-[#0B2747]'
                       }`}
                     >
-                      <FiLayers className={`mr-2 h-4 w-4 ${mastersLinks.some(link => isTabActive(link.tab)) ? 'text-[#1BA8E6]' : ''}`} />
+                      <FiLayers className={`mr-1.5 h-4 w-4 shrink-0 ${mastersLinks.some(link => isTabActive(link.tab)) ? 'text-[#1BA8E6]' : ''}`} />
                       Masters
                       <FiChevronDown className={`ml-1 h-3.5 w-3.5 transition-transform duration-200 ${isMastersOpen ? 'rotate-180' : ''}`} />
                     </button>
@@ -217,42 +228,59 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
               </nav>
             </div>
 
-            {/* Right: User Profile Menu & Sign Out */}
-            <div className="flex items-center space-x-2 sm:space-x-4">
+            {/* Center: Mobile/Tablet Centered Logo */}
+            <Link
+              href={mainLinks[0]?.href || '/'}
+              className="xl:hidden absolute left-1/2 -translate-x-1/2 flex items-center space-x-2 group max-w-[52%] sm:max-w-none"
+            >
+              <img src="/logo-icon.png" alt="Hetal Trading Co. Logo" className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl shadow-sm object-contain bg-white border border-[#1BA8E6]/30 p-0.5 shrink-0" />
+              <div className="flex flex-col leading-tight min-w-0">
+                <span className="text-xs sm:text-sm font-extrabold tracking-tight text-[#0B2747] whitespace-nowrap truncate">
+                  Hetal Trading Co.
+                </span>
+                <span className="hidden sm:block text-[9px] font-bold text-[#1BA8E6] tracking-wider uppercase whitespace-nowrap">
+                  Paints <span className="text-[#EF9322]">&bull;</span> Water Tanks <span className="text-[#EF9322]">&bull;</span> Hardware
+                </span>
+              </div>
+            </Link>
+
+            {/* Right: GST Calculator Button & User Profile Menu */}
+            <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsGstCalculatorOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#1BA8E6]/30 bg-[#1BA8E6]/10 hover:bg-[#1BA8E6] text-[#0B2747] hover:text-white text-xs font-bold transition-all cursor-pointer shadow-2xs"
+                className="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl border border-[#1BA8E6]/30 bg-[#1BA8E6]/10 hover:bg-[#1BA8E6] text-[#0B2747] hover:text-white text-[11px] sm:text-xs font-bold transition-all cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
                 title="Open GST Calculator"
               >
-                <FiPercent className="h-3.5 w-3.5" />
+                <FiPercent className="h-3.5 w-3.5 shrink-0" />
+                <span className="sm:hidden">GST</span>
                 <span className="hidden sm:inline">GST Calc</span>
               </button>
 
-              {/* Desktop Profile Info & Dropdown Trigger */}
-              <div className="relative">
+              {/* Profile Info & Dropdown Trigger */}
+              <div className="relative shrink-0">
                 <button
                   onClick={() => setIsProfileOpen(!isProfileOpen)}
-                  className="flex items-center space-x-3 p-1.5 pr-3 rounded-xl hover:bg-zinc-100/80 transition-colors duration-200"
+                  className="flex items-center gap-2 p-1 sm:p-1.5 sm:pr-2.5 rounded-xl hover:bg-zinc-100/80 transition-colors duration-200 cursor-pointer"
                 >
                   {user ? (
-                    <div className="h-8 w-8 rounded-lg bg-gradient-to-tr from-[#0B2747] to-[#1BA8E6] text-white flex items-center justify-center font-bold text-xs shadow-sm">
+                    <div className="h-8 w-8 rounded-lg bg-gradient-to-tr from-[#0B2747] to-[#1BA8E6] text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0">
                       {getInitials(user.name)}
                     </div>
                   ) : (
-                    <div className="h-8 w-8 rounded-lg bg-zinc-200 flex items-center justify-center">
+                    <div className="h-8 w-8 rounded-lg bg-zinc-200 flex items-center justify-center shrink-0">
                       <FiUser className="h-4 w-4 text-zinc-500" />
                     </div>
                   )}
-                  <div className="hidden sm:flex flex-col text-left">
-                    <span className="text-xs font-semibold text-zinc-900 leading-tight">
+                  <div className="hidden md:flex flex-col text-left leading-tight">
+                    <span className="text-xs font-semibold text-zinc-900 whitespace-nowrap max-w-[130px] truncate">
                       {user?.name}
                     </span>
                     <span className={`inline-flex px-1.5 py-0.5 text-[9px] font-bold rounded-md border mt-0.5 max-w-max uppercase tracking-wider ${getRoleBadgeClass(user?.role || '')}`}>
                       {user?.role}
                     </span>
                   </div>
-                  <FiChevronDown className={`h-3 w-3 text-zinc-600 transition-transform duration-200 ${isProfileOpen ? 'rotate-180' : ''}`} />
+                  <FiChevronDown className={`hidden sm:block h-3 w-3 text-zinc-600 transition-transform duration-200 ${isProfileOpen ? 'rotate-180' : ''}`} />
                 </button>
 
                 {/* Profile Popover / Dropdown */}
@@ -332,21 +360,13 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
                   </>
                 )}
               </div>
-
-              {/* Mobile Hamburger Trigger */}
-              <button
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="flex md:hidden items-center justify-center p-2 rounded-xl text-zinc-500 hover:bg-zinc-100 transition-colors"
-              >
-                {isMobileMenuOpen ? <FiX className="h-5 w-5" /> : <FiMenu className="h-5 w-5" />}
-              </button>
             </div>
           </div>
         </div>
 
-        {/* Mobile Navigation Drawer */}
+        {/* Mobile/Tablet Navigation Drawer */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-zinc-200 bg-white px-4 py-3 space-y-1.5 shadow-inner">
+          <div className="xl:hidden border-t border-zinc-200 bg-white px-3 sm:px-4 py-3 space-y-1.5 shadow-lg max-h-[calc(100dvh-4rem)] overflow-y-auto">
             {mainLinks.map((item) => {
               const Icon = item.icon;
               const active = isTabActive(item.tab);
@@ -401,12 +421,12 @@ export default function DashboardShell({ children, sidebarNav, title }: Dashboar
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full px-2 sm:px-4 py-4 sm:py-6">
-        <div className="space-y-6">
+      <main className="flex-1 w-full px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
+        <div className="space-y-4 sm:space-y-6">
           {/* Header Row */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-zinc-200/60 pb-6">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-zinc-200/60 pb-4 sm:pb-6">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#0B2747]">{title}</h1>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0B2747]">{title}</h1>
               <p className="text-xs font-medium text-[#0B2747]/60 mt-1">
                 <span className="text-[#EF9322]">&bull;</span> Active Role: <span className="font-bold text-[#0B2747]">{user?.role}</span>
               </p>
