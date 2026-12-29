@@ -65,6 +65,53 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
   const totalReceived = Math.round(sales.reduce((acc, item) => acc + (item.receivedAmount || 0), 0));
   const totalDue = Math.max(0, Math.round(grandTotal - totalReceived));
 
+  // Round to 2 decimal places for exact Tax Invoice GST breakdown
+  const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const formatRate = (rate: number) => (Number.isInteger(rate) ? String(rate) : String(round2(rate)));
+  const formatInr2 = (n: number) =>
+    n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // Break down GST-inclusive line amounts into Taxable Amount + CGST (half) + SGST (half) grouped by GST rate
+  const gstBuckets = new Map<number, { rate: number; halfRate: number; taxable: number; cgst: number; sgst: number }>();
+  let totalTaxableAmount = 0;
+
+  sales.forEach((item) => {
+    const isItemBulk =
+      item.billNumber.startsWith('BULK') || (item.product?.name || '').toLowerCase().includes('bulk');
+    const gstRate =
+      item.product.productFrom === 'Expense' || isItemBulk ? 0 : (item.product.gstRate ?? 18);
+    const lineAmount = item.amount || 0;
+
+    if (gstRate > 0 && lineAmount > 0) {
+      const taxable = round2(lineAmount / (1 + gstRate / 100));
+      const totalGst = round2(lineAmount - taxable);
+      const cgst = round2(totalGst / 2);
+      const sgst = round2(totalGst - cgst);
+      const halfRate = round2(gstRate / 2);
+
+      totalTaxableAmount = round2(totalTaxableAmount + taxable);
+
+      const existing = gstBuckets.get(gstRate);
+      if (existing) {
+        existing.taxable = round2(existing.taxable + taxable);
+        existing.cgst = round2(existing.cgst + cgst);
+        existing.sgst = round2(existing.sgst + sgst);
+      } else {
+        gstBuckets.set(gstRate, { rate: gstRate, halfRate, taxable, cgst, sgst });
+      }
+    } else {
+      totalTaxableAmount = round2(totalTaxableAmount + lineAmount);
+    }
+  });
+
+  const taxBreakdown = Array.from(gstBuckets.values()).sort((a, b) => a.rate - b.rate);
+  const totalCgst = round2(taxBreakdown.reduce((acc, b) => acc + b.cgst, 0));
+  const totalSgst = round2(taxBreakdown.reduce((acc, b) => acc + b.sgst, 0));
+  const roundedSubtotalCheck = round2(totalTaxableAmount + totalCgst + totalSgst);
+  if (Math.abs(subtotal - roundedSubtotalCheck) > 0 && Math.abs(subtotal - roundedSubtotalCheck) < 2) {
+    totalTaxableAmount = round2(totalTaxableAmount + (subtotal - roundedSubtotalCheck));
+  }
+
   const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(firstSale.date).getTime()) / (1000 * 60 * 60 * 24)));
   // Credit term limit commented out: show total days elapsed since bill creation date
   // const limitDays = client.maxDueDays || 30;
@@ -76,7 +123,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       .map((item) => {
         const isItemBulk = item.billNumber.startsWith('BULK') || (item.product?.name || '').toLowerCase().includes('bulk');
         const sellingPrice = Math.round(item.product.sellingPrice || item.product.purchasePrice || 0);
-        const gstRate = item.product.gstRate ?? 18;
+        const gstRate = item.product.productFrom === 'Expense' ? 0 : (item.product.gstRate ?? 18);
         const baseAmount = Math.round(sellingPrice * item.quantity);
         const rawTotal = Math.round(baseAmount + baseAmount * (gstRate / 100));
         const discount = Math.max(0, Math.round(rawTotal - item.amount));
@@ -98,8 +145,8 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
           );
         }
 
-        const unitLabel = item.product.unit || '';
-        const qtyDisplay = item.quantity + (unitLabel ? ' ' + unitLabel : '');
+        const unitLabel = item.product.unit ? item.product.unit.trim() : '';
+        const qtyDisplay = unitLabel ? item.quantity + ' / ' + unitLabel : String(item.quantity);
 
         return (
           '<tr>' +
@@ -184,16 +231,25 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
       '.footer { margin-top:14px;padding-top:8px;border-top:1px solid #e5e7eb;text-align:center;font-size:9.5px;color:#9ca3af;font-weight:600; }' +
       '</style></head><body>' +
       headerHtml +
-      '<div class="client-box"><div><div class="client-label">Billed To:<\/div><div class="client-name">' + client.name + '<\/div><div class="client-addr">' + client.address + '<\/div><div class="client-addr">' + client.state + ' - ' + client.pincode + '<\/div>' + (client.gstNumber ? '<div class="client-addr"><strong>GSTIN:<\/strong> ' + client.gstNumber + '<\/div>' : '') + '<\/div>' +
-      // Credit term limit (Max Due Cycle) commented out from print/PDF
-      // '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p><p><strong>Max Due Cycle:<\/strong> ' + client.maxDueDays + ' Days<\/p><p style="color:#dc2626;font-weight:700;"><strong>Days Elapsed:<\/strong> ' + daysElapsed + ' Days<\/p><\/div><\/div>' +
-      '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p><p style="color:#dc2626;font-weight:700;"><strong>Days Elapsed:<\/strong> ' + daysElapsed + ' Day(s)<\/p><\/div><\/div>' +
+      '<div class="client-box"><div><div class="client-label">Billed To:<\/div><div class="client-name">' + client.name + '<\/div><div class="client-addr">' + client.address + '<\/div><div class="client-addr">' + client.state + ' - ' + client.pincode + '<\/div><\/div>' +
+      // Days Elapsed intentionally hidden on printed/downloaded Tax Invoice (kept visible in invoice tables)
+      '<div class="client-meta"><p><strong>Mobile:<\/strong> ' + client.mobileNumber + '<\/p>' + (client.gstNumber ? '<p style="font-family:monospace;"><strong>GSTIN:<\/strong> ' + client.gstNumber + '<\/p>' : '') + '<\/div><\/div>' +
       '<table><thead><tr><th style="width:22%;">Product Name / HSN Code<\/th><th class="right" style="width:7%;">GST %<\/th><th class="right" style="width:10%;">Qty<\/th><th class="right" style="width:10%;">Amount<\/th><th class="right" style="width:10%;">Raw Total<\/th><th class="right" style="width:9%;">Discount<\/th><th class="right" style="width:11%;">Disc. Total<\/th><th class="right" style="width:10%;">Extra<\/th><th class="right" style="width:11%;">Row Total<\/th><\/tr><\/thead>' +
       '<tbody>' + itemRows + '<\/tbody><\/table>' +
       '<div class="totals"><div class="totals-box">' +
-      '<div class="totals-row"><span>Subtotal:<\/span><span>\u20b9' + formatAmount(subtotal) + '<\/span><\/div>' +
+      (taxBreakdown.length > 0
+        ? '<div class="totals-row"><span>Taxable Amount (Before GST):<\/span><span>\u20b9' + formatInr2(totalTaxableAmount) + '<\/span><\/div>' +
+          taxBreakdown
+            .map(
+              (b) =>
+                '<div class="totals-row"><span>CGST (' + formatRate(b.halfRate) + '%):<\/span><span>\u20b9' + formatInr2(b.cgst) + '<\/span><\/div>' +
+                '<div class="totals-row"><span>SGST (' + formatRate(b.halfRate) + '%):<\/span><span>\u20b9' + formatInr2(b.sgst) + '<\/span><\/div>'
+            )
+            .join('') +
+          '<div class="totals-row" style="border-top:1px dashed #d1d5db;padding-top:5px;margin-top:2px;"><span>Subtotal (Incl. GST):<\/span><span>\u20b9' + formatAmount(subtotal) + '<\/span><\/div>'
+        : '<div class="totals-row"><span>Subtotal:<\/span><span>\u20b9' + formatAmount(subtotal) + '<\/span><\/div>') +
       '<div class="totals-row"><span>Total Shipping Charges:<\/span><span>\u20b9' + formatAmount(totalExtra) + '<\/span><\/div>' +
-      '<div class="totals-row"><span>Grand Total:<\/span><span>\u20b9' + formatAmount(grandTotal) + '<\/span><\/div>' +
+      '<div class="totals-row" style="font-weight:700;color:#111;"><span>Grand Total:<\/span><span>\u20b9' + formatAmount(grandTotal) + '<\/span><\/div>' +
       '<div class="totals-row"><span>Received Amount:<\/span><span style="color:#059669;font-weight:700;">\u20b9' + formatAmount(totalReceived) + '<\/span><\/div>' +
       '<div class="totals-row grand"><span>Remaining Due:<\/span><span class="grand-amount" style="color:#dc2626;">\u20b9' + formatAmount(totalDue) + '<\/span><\/div>' +
       '<\/div><\/div>' +
@@ -271,17 +327,14 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
               <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Customer Details</div>
               <div className="text-base font-bold text-zinc-900 mt-0.5">{client.name}</div>
               <div className="text-xs text-zinc-600">{client.address}, {client.state} - {client.pincode}</div>
-              {client.gstNumber && (
-                <div className="text-xs font-semibold text-zinc-700 mt-0.5 font-mono">GSTIN: {client.gstNumber}</div>
-              )}
             </div>
             <div className="text-right text-xs text-zinc-600 space-y-1">
               <div><strong className="text-zinc-800">Mobile:</strong> {client.mobileNumber}</div>
-              {/* Credit term limit commented out */}
-              {/* <div><strong className="text-zinc-800">Max Due Cycle:</strong> {client.maxDueDays} Days</div> */}
-              <div className="text-rose-600 font-bold">
-                <strong>Days Elapsed:</strong> {daysElapsed} Day(s)
-              </div>
+              {client.gstNumber && (
+                <div className="font-semibold text-zinc-700 font-mono">
+                  <strong className="text-zinc-800 font-sans">GSTIN:</strong> {client.gstNumber}
+                </div>
+              )}
             </div>
           </div>
 
@@ -316,7 +369,7 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
                         {!isItemBulk && <div className="text-[10px] text-zinc-400 font-mono">HSN: {item.product.hsnCode}</div>}
                       </td>
                       <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : `${gstRate}%`}</td>
-                      <td className="px-3 py-2 text-right font-bold text-zinc-800 font-mono text-xs">{isItemBulk ? '-' : `${item.quantity} ${item.product.unit}s`}</td>
+                      <td className="px-3 py-2 text-right font-bold text-zinc-800 font-mono text-xs whitespace-nowrap">{isItemBulk ? '-' : (item.product.unit?.trim() ? `${item.quantity} / ${item.product.unit.trim()}` : item.quantity)}</td>
                       <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : formatCurrency(baseAmount)}</td>
                       <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : formatCurrency(rawTotal)}</td>
                       <td className="px-3 py-2 text-right text-zinc-400 font-mono text-xs">{isItemBulk ? '-' : formatCurrency(discount)}</td>
@@ -331,11 +384,36 @@ export default function InvoiceModal({ sales, onClose }: InvoiceModalProps) {
           </div>
 
           <div className="flex justify-end pt-4">
-            <div className="w-full max-w-xs space-y-2.5 text-sm text-zinc-600">
-              <div className="flex justify-between">
-                <span>Subtotal:</span>
-                <span className="font-medium text-zinc-900">{formatCurrency(subtotal)}</span>
-              </div>
+            <div className="w-full max-w-xs space-y-2 text-sm text-zinc-600">
+              {taxBreakdown.length > 0 ? (
+                <>
+                  <div className="flex justify-between">
+                    <span>Taxable Amount (Before GST):</span>
+                    <span className="font-medium text-zinc-900">₹{formatInr2(totalTaxableAmount)}</span>
+                  </div>
+                  {taxBreakdown.map((b) => (
+                    <React.Fragment key={b.rate}>
+                      <div className="flex justify-between text-xs text-zinc-600">
+                        <span>CGST ({formatRate(b.halfRate)}%):</span>
+                        <span className="font-medium text-zinc-900">₹{formatInr2(b.cgst)}</span>
+                      </div>
+                      <div className="flex justify-between text-xs text-zinc-600">
+                        <span>SGST ({formatRate(b.halfRate)}%):</span>
+                        <span className="font-medium text-zinc-900">₹{formatInr2(b.sgst)}</span>
+                      </div>
+                    </React.Fragment>
+                  ))}
+                  <div className="flex justify-between border-t border-dashed border-zinc-200 pt-2">
+                    <span>Subtotal (Incl. GST):</span>
+                    <span className="font-medium text-zinc-900">{formatCurrency(subtotal)}</span>
+                  </div>
+                </>
+              ) : (
+                <div className="flex justify-between">
+                  <span>Subtotal:</span>
+                  <span className="font-medium text-zinc-900">{formatCurrency(subtotal)}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span>Total Shipping Charges:</span>
                 <span className="font-medium text-zinc-900">{formatCurrency(totalExtra)}</span>

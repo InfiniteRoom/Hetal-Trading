@@ -28,9 +28,6 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
   const sharedBankDetails = bankDetails.gst;
 
   const handlePrint = () => {
-    const printWindow = window.open('', '_blank', 'width=950,height=800');
-    if (!printWindow) return;
-
     const debitsRows = sales.length > 0 ? sales.map((s) => {
       const effectiveReceived = Math.round(s.isPaid ? (s.amount + s.extraCharges) : (s.receivedAmount || 0));
       const totalDebit = Math.round(s.amount + s.extraCharges);
@@ -55,7 +52,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
         '<td style="text-align:center;font-weight:800;">' + (s.isPaid ? 'PAID' : 'DUE') + '</td>' +
         '</tr>'
       );
-    }).join('') : '<tr><td colSpan="9" style="text-align:center;color:#888;font-style:italic;">No invoices found</td></tr>';
+    }).join('') : '<tr><td colspan="9" style="text-align:center;color:#888;font-style:italic;">No invoices found</td></tr>';
 
     const filteredLedgers = department ? ledgers.filter((l: any) => l.department === department) : ledgers;
     const creditsRows = filteredLedgers.length > 0 ? filteredLedgers.map((l) => (
@@ -65,7 +62,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
       '<td>' + (l.summary || '-') + '</td>' +
       '<td>' + (l.user?.name || l.operator?.name || 'Unknown') + '</td>' +
       '</tr>'
-    )).join('') : '<tr><td colSpan="4" style="text-align:center;color:#888;font-style:italic;">No payments recorded</td></tr>';
+    )).join('') : '<tr><td colspan="4" style="text-align:center;color:#888;font-style:italic;">No payments recorded</td></tr>';
 
     const renderPaymentCardHtml = (details: BankDepartmentDetails) => {
       const qrUrl = window.location.origin + (details.qrPath || '/HT-QR.png');
@@ -97,7 +94,7 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
     const footerHtml =
       '<div style="margin-top:20px;padding-top:10px;border-top:1px solid #e5e7eb;text-align:center;font-size:10px;color:#9ca3af;font-weight:600;">Hetal Trading Co. \u00b7 Paints \u2022 Water Tanks \u2022 Hardware \u00b7 Generated on ' + new Date().toLocaleString('en-IN') + '</div>';
 
-    printWindow.document.write(
+    const reportHtml =
       '<!DOCTYPE html><html><head><meta charset="utf-8"/>' +
       '<title>' + docTitle + '</title>' +
       '<style>' +
@@ -142,10 +139,77 @@ const LedgerReportModal: React.FC<LedgerReportModalProps> = ({
       paymentCardsHtml +
       '</div>' +
       footerHtml +
-      '<script>window.onload=function(){window.print();};<\/script>' +
-      '</body></html>'
-    );
-    printWindow.document.close();
+      '</body></html>';
+
+    // Use a hidden iframe so printing is never blocked by browser popup blockers
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const frameDoc = iframe.contentWindow?.document;
+    if (!frameDoc || !iframe.contentWindow) {
+      iframe.remove();
+      return;
+    }
+
+    const originalTitle = document.title;
+    let hasPrinted = false;
+
+    const cleanup = () => {
+      document.title = originalTitle;
+      setTimeout(() => {
+        if (iframe.parentNode) {
+          iframe.parentNode.removeChild(iframe);
+        }
+      }, 1000);
+    };
+
+    const triggerPrint = () => {
+      if (hasPrinted) return;
+      hasPrinted = true;
+      try {
+        document.title = docTitle;
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch (err) {
+        console.error('Failed to print report:', err);
+      } finally {
+        cleanup();
+      }
+    };
+
+    frameDoc.open();
+    frameDoc.write(reportHtml);
+    frameDoc.close();
+
+    // Wait for images (logo / QR) to finish loading, with a safety timeout so print always opens
+    const images = Array.from(frameDoc.querySelectorAll('img'));
+    if (images.length === 0) {
+      setTimeout(triggerPrint, 100);
+    } else {
+      let remaining = images.length;
+      const done = () => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          setTimeout(triggerPrint, 100);
+        }
+      };
+      images.forEach((img) => {
+        if (img.complete) {
+          done();
+        } else {
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+        }
+      });
+      setTimeout(triggerPrint, 800);
+    }
   };
 
   const renderModalBankCard = (details: BankDepartmentDetails) => {

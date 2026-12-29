@@ -2315,7 +2315,7 @@ function AccountantDashboard() {
                                         value={
                                           activeProductDropdownRowId === item.id
                                             ? (productSearchTerms[item.id] ?? '')
-                                            : (selectedProduct ? `${selectedProduct.name} (${selectedProduct.productFrom})` : '')
+                                            : (selectedProduct ? selectedProduct.name : '')
                                         }
                                         onFocus={(e) => {
                                           setDropdownPos(calculateDropdownPos(e.currentTarget));
@@ -2687,13 +2687,13 @@ function AccountantDashboard() {
                           0
                         );
                         const pendingCount = dueSales.length;
-                        const hasOverdue = dueSales.some((s) => {
-                          const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-                          // Credit term limit commented out
-                          // const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
-                          // return totalDays > limitDays;
-                          return totalDays > 0;
-                        });
+                        // Overdue check commented out while credit term limit is disabled (shows Clear / Due only)
+                        // const hasOverdue = dueSales.some((s) => {
+                        //   const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+                        //   const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
+                        //   return totalDays > limitDays;
+                        // });
+                        const hasOverdue = false;
                         return { client, pendingCount, gstDue, expenseDue, totalDue, hasOverdue };
                       }).filter((cs) => cs.client.name.toLowerCase().includes(billSearchQuery.toLowerCase()))
                         .sort((a, b) => b.totalDue - a.totalDue);
@@ -2750,13 +2750,13 @@ function AccountantDashboard() {
                             );
                             const pendingCount = dueSales.length;
 
-                            // Check if overdue (credit term limit commented out)
-                            const hasOverdue = dueSales.some((s) => {
-                              const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
-                              // const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
-                              // return totalDays > limitDays;
-                              return totalDays > 0;
-                            });
+                            // Overdue check commented out while credit term limit is disabled (shows Clear / Due only)
+                            // const hasOverdue = dueSales.some((s) => {
+                            //   const totalDays = Math.max(0, Math.floor((new Date().getTime() - new Date(s.date).getTime()) / (1000 * 60 * 60 * 24)));
+                            //   const limitDays = s.client?.maxDueDays || client.maxDueDays || 30;
+                            //   return totalDays > limitDays;
+                            // });
+                            const hasOverdue = false;
 
                             return { client, pendingCount, gstDue, expenseDue, totalDue, hasOverdue };
                           });
